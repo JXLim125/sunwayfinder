@@ -1,0 +1,6 @@
+/* Log out: the page goes pale while the session ends, and the next one stands there at once. The home page stays as it
+   is, because it comes back: the students go in and out only once. */
+html[data-leaving] :is(body > main:not(:has(.peek)), .staff-main) {
+  opacity: 0.2;
+  transition: opacity 0.3s;
+}

@@ -1,0 +1,78 @@
+/* The home page, the item page and the privacy page. */
+
+/* Home. The students jump when the site is opened, and never again (hero.tsx) */
+.peek.still{animation:none}
+/* PublicShape (client navigation to /) still puts CategoryNav before GreyList, so keep its bar above the chips */
+.shape #list.cabinet{display:grid;grid-template-columns:minmax(0,1fr)}
+.shape #list.cabinet .found{display:contents}
+.shape #list.cabinet .bar{order:-1}
+#list.cabinet .chips{margin-bottom:22px}
+#list.cabinet h2{outline:none;min-width:0;overflow-wrap:anywhere}
+#list.cabinet[data-busy]>.found:not(.grey),#list.cabinet[data-busy]>.grey~.grey{display:none}
+/* What stands below moves when the first list comes in place of its shape, so it comes after it */
+#list.cabinet:not([data-busy]):has(>.grey)~section{visibility:hidden}
+/* After a press the cabinet keeps its height (browse.tsx), and the grey cards fill all of it. What stands below stays */
+#list.cabinet[data-busy]{display:grid;grid-template-columns:minmax(0,1fr)}
+#list.cabinet[data-busy]>.grey{display:grid;grid-template:auto auto 1fr/minmax(0,1fr)}
+html:not([data-back]) #list.cabinet .found:not(.grey) .cubbies{animation:arrive .2s ease-out}
+.grey .bar .sk{width:min(15rem,70%);height:2.2rem} /* one line of the heading */
+.grey .sk-card{min-height:270px}
+/* The whole card is one press area */
+.cubbies li{position:relative;border-radius:22px}
+.cubbies li>*{transition:transform .1s}
+.cubbies h3 a{text-decoration:none}
+.cubbies h3 a::after{content:"";position:absolute;inset:-6px -6px -8px;border-radius:26px}
+.cubbies h3 a:focus-visible{outline:none}
+.cubbies h3 a:focus-visible::after{outline:3px solid var(--butter);outline-offset:0}
+.cubbies li:active .iph{transform:scale(.98)}
+.cubbies li:has([data-going]) .iph{animation:wait .5s ease-in-out infinite alternate}
+
+/* The page of one item */
+.item-page{padding-block:14px 24px}
+.item-top{position:absolute;top:0;left:0;width:1px;height:1px}
+.item-page .back{text-decoration:none;font-weight:500;margin-bottom:10px}
+.item-about{min-width:0;padding-top:24px}
+.item-about h1{font-size:clamp(2.375rem,5.4vw,3.75rem);overflow-wrap:anywhere}
+.item-about .facts{margin:22px 0 18px}
+.item-about dd{white-space:pre-line}
+.dots{display:flex;flex-wrap:wrap;gap:4px 16px}
+.dots span{display:inline-flex;align-items:center;gap:8px;text-transform:capitalize}
+/* A colour that nobody knows, for example "rainbow", keeps the stripes */
+.dots i{width:18px;height:18px;flex:none;border:1.5px solid var(--ink);border-radius:5px;background:linear-gradient(90deg,#D8432B 25%,#F8C644 25% 50%,#3F8359 50% 75%,#4A83BB 75%)}
+.mine-box{min-height:120px;margin-top:22px;outline:none;scroll-margin:16px}
+.mine-box>.btn{min-width:190px}
+.mine-box>.hint{margin-top:10px}
+.mine-box>.alert{margin-bottom:16px}
+.mine-box .panel{margin:0;padding:22px 18px;border-radius:28px}
+.mine-box h2{margin-bottom:12px;font-size:1.875rem}
+.mine-box .panel>.btn{margin-top:18px}
+.mine-said{margin:16px 0 0;white-space:pre-line;overflow-wrap:anywhere}
+.mine-said .mut{display:block;font-size:.9375rem}
+.mine-undo{display:flex;flex-wrap:wrap;align-items:center;gap:0 4px;margin-top:10px}
+.mine-undo>*{margin-top:0!important}
+.mine-undo .btn:not([aria-busy]){padding-inline:8px;border-color:transparent;background:none;color:inherit;text-decoration:underline;text-underline-offset:.2em}
+
+/* Privacy */
+.privacy h2{margin:44px 0 12px;font-size:1.875rem}
+.privacy ul{display:grid;gap:8px;max-width:34em;padding-left:20px;list-style:disc}
+.privacy ul+p{margin-top:16px}
+.privacy b{font-weight:600}
+
+@media(min-width:700px){
+  #list.cabinet .chips{margin-bottom:30px}
+  /* On the right the help button lies over the last row of the first screen */
+  #list.cabinet .bar{margin-bottom:14px;padding-right:40px}
+  .grey .bar .sk{height:2.475rem}
+  .grey .sk-card{min-height:320px}
+  .cubbies li{border-radius:26px}
+  .item-page{padding-top:24px}
+  .mine-box .panel{padding:28px 30px}
+}
+/* The photo on the left, the words on the right */
+@media(min-width:1000px){
+  .item-page{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:0 56px;align-items:start}
+  .item-page .back{grid-column:1/-1;justify-self:start}
+  .item-about{padding-top:0}
+}
+@media(min-width:1100px){.grey .sk-card{min-height:350px}}
+@media(hover:hover){.cubbies li:hover h3 a{text-decoration:underline;text-underline-offset:.2em}}

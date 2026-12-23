@@ -1,0 +1,32 @@
+/* The report form. */
+.rf-place{display:flex;gap:8px}
+.rf-place>div{position:relative;flex:1 1 0;min-width:0}
+.rf-place>.btn{flex:none;gap:6px;padding-inline:14px}
+.rf-place>.btn .ic{margin:0}
+.rf-unsure{display:inline-flex;align-items:center;justify-self:start;gap:6px;min-height:44px;padding:5px 12px;border:1.5px solid var(--line-2);border-radius:12px;background:var(--card);font-size:1rem;cursor:pointer;transition:background-color .15s}
+.rf-unsure:active{background:var(--butter)}
+.rf-unsure[aria-pressed=true]{background:var(--butter-l);border-color:var(--ink);font-weight:600}
+@media(hover:hover){.rf-unsure[aria-pressed=false]:hover{background:var(--butter-l)}}
+.rf-notes{display:grid;gap:10px}
+.rf-notes .alert{margin:0}
+.rf-notes:not(:empty){margin-top:18px}
+.rf-notes.rf-card-notes:not(:empty){margin-top:0;margin-bottom:18px}
+/* Over the page, so that nothing moves when the connection goes */
+.rf-off{position:fixed;inset:calc(8px + env(safe-area-inset-top)) 16px auto;z-index:7;width:fit-content;margin-inline:auto;background:var(--butter-l)}
+.panel .rf-kept{margin:0 0 20px}
+.rf-name{margin-top:20px}
+/* The photo of a saved report, in the size of the preview of a new one */
+.rf-now{margin-bottom:14px}
+.rf-now .iph{width:180px;height:140px;margin-bottom:8px;border-width:1.5px;border-radius:16px}
+
+/* The map: a panel, and on a phone a sheet that comes from the bottom */
+dialog.rf-map{width:min(100% - 32px,760px);max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line-2) transparent}
+dialog.rf-map .dh h2{font-size:1.25rem}
+dialog.rf-map>.row{position:sticky;bottom:-24px;margin:14px -24px -24px;padding:14px 24px 20px;background:var(--card);border-top:1.5px solid var(--line)}
+html:has(dialog.rf-map[open]){overflow:hidden}
+@media(max-width:699.98px),(max-height:559.98px){
+  dialog.rf-map{width:100%;max-width:none;max-height:calc(100dvh - 24px);margin:auto 0 0;padding:16px 14px;border-width:3px 0 0;border-radius:28px 28px 0 0}
+  dialog.rf-map[open]{animation:rf-sheet .28s var(--ease)}
+  dialog.rf-map>.row{bottom:-16px;margin:12px -14px -16px;padding:12px 14px calc(12px + env(safe-area-inset-bottom))}
+}
+@keyframes rf-sheet{from{transform:translateY(100%)}}
