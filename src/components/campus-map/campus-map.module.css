@@ -1,0 +1,82 @@
+.map{display:grid;gap:14px;min-width:0;color:var(--ink)}
+.head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.title{font-size:1.125rem;font-weight:600;line-height:1.3;outline:none}
+.chosen{max-width:none;padding:10px 14px;border:1.5px solid var(--ink);border-radius:14px;background:var(--mint);font-weight:600;overflow-wrap:anywhere}
+
+/* The campus */
+.campus{position:relative;width:min(100%,310px);margin-inline:auto}
+.campus svg{display:block;width:100%;height:auto;overflow:visible}
+.campus path{fill:var(--butter-l);fill-rule:evenodd;stroke:var(--ink);stroke-width:2.5;stroke-linejoin:round;vector-effect:non-scaling-stroke;cursor:pointer;transition:fill .15s}
+.campus button{position:absolute;min-height:44px;width:max-content;max-width:158px;padding:6px 12px;transform:translate(-50%,-50%);border:1.5px solid var(--ink);border-radius:12px;background:var(--card);font-size:.9375rem;font-weight:600;line-height:1.25;text-wrap:balance;cursor:pointer}
+.campus button:active{background:var(--butter)}
+
+/* The floors */
+.floors{display:grid;gap:12px}
+.floors>div{display:flex;flex-wrap:wrap;gap:6px}
+.floors p{flex:1 0 100%;max-width:none;font-size:.9375rem;color:var(--soft)}
+.floors button{min-width:44px;min-height:44px;padding:0 8px;border:1.5px solid var(--line-2);border-radius:12px;background:var(--card);font-weight:600;font-variant-numeric:tabular-nums;cursor:pointer;transition:background-color .15s}
+.floors button[aria-pressed=true]{background:var(--green);border-color:var(--ink);color:var(--on-green)}
+/* Without a level there is no plan */
+.onFloor{display:contents}
+.onFloor[hidden]{display:none}
+.level{display:flex;align-items:end;justify-content:space-between;gap:12px}
+.level p:first-child{font-weight:600}
+
+/* The plan */
+.plan{border:3px solid var(--ink);border-radius:22px;background:var(--cream);overflow:hidden}
+.view,.waiting{width:100%;aspect-ratio:1;max-height:min(70svh,560px)}
+/* The whole floor: the page still scrolls under one finger. Larger: the finger moves the plan. */
+.view{touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.view[data-zoomed]{touch-action:none;cursor:grab}
+.view[data-zoomed]:active{cursor:grabbing}
+.view svg{display:block;width:100%;height:100%}
+.view path{stroke:var(--ink);stroke-width:1.5;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.floor{fill:var(--card);fill-rule:evenodd}
+.view .walls{fill:none;stroke-width:3;pointer-events:none}
+.view .other{fill:#EFE6D0;stroke:var(--line-2)}
+.view .void{fill:var(--line);stroke:var(--line-2)}
+.stairs{fill:var(--mint)}
+.toilet{fill:var(--sky);cursor:pointer}
+.room{fill:var(--butter-l);fill-rule:evenodd;cursor:pointer}
+.view .room:active,.view .toilet:active{fill:var(--butter)}
+.view .room[data-chosen]{fill:var(--green)}
+.pin{cursor:pointer}
+.pin circle{fill:var(--butter);stroke:var(--ink);stroke-width:2}
+.pin .reach{fill:transparent;stroke:none}
+.pin[data-chosen] circle:not(.reach){fill:var(--green)}
+.name{font-size:13px;font-weight:600;fill:var(--ink);text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.name[data-chosen]{fill:var(--on-green)}
+.open,.open[data-chosen]{fill:var(--ink);stroke:var(--card);stroke-width:4px;stroke-linejoin:round;paint-order:stroke}
+.zoom{display:flex;flex:none;border:1.5px solid var(--ink);border-radius:14px;background:var(--card);overflow:hidden}
+.zoom button{display:grid;place-items:center;width:44px;height:44px;cursor:pointer}
+.zoom button+button{border-left:1.5px solid var(--ink)}
+.zoom button:active{background:var(--butter)}
+.zoom button:disabled{color:var(--line-2);cursor:not-allowed;background:none}
+.zoom button:focus-visible{outline-offset:-5px;border-radius:12px}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:.9375rem;color:var(--soft)}
+.key li{display:flex;align-items:center;gap:7px}
+.key i{width:16px;height:16px;border:1.5px solid var(--ink);border-radius:4px}
+.keyRoom{background:var(--butter-l)}
+.keyOther{background:#EFE6D0}
+.key .keyOther{border-color:var(--line-2)}
+.keyStairs{background:var(--mint)}
+.keyToilet{background:var(--sky)}
+
+/* The same places as buttons */
+.places{display:grid;gap:8px;min-width:0}
+.places p{font-weight:600}
+/* Equal columns: one on a very narrow phone, four in the wide panel. All cells of a row are as high as the longest name */
+.places ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:7px}
+.places li{display:grid;min-width:0}
+.place{display:flex;min-width:0;justify-self:start;align-items:center;gap:6px;min-height:44px;padding:5px 12px;border:1.5px solid var(--line-2);border-radius:12px;background:var(--card);font-size:1rem;line-height:1.3;text-align:left;text-wrap:balance;overflow-wrap:anywhere;cursor:pointer;transition:background-color .15s}
+.place:active{background:var(--butter)}
+.places .place{justify-self:stretch}
+.place[aria-pressed=true]{background:var(--butter-l);border-color:var(--ink);font-weight:600}
+
+@media(hover:hover){
+  .campus path:hover{fill:var(--butter)}
+  .campus button:hover,.floors button[aria-pressed=false]:hover,.place[aria-pressed=false]:hover,.zoom button:enabled:hover{background:var(--butter-l)}
+  .view .room:not([data-chosen]):hover,.pin:hover circle:not(.reach){fill:var(--butter)}
+  .toilet:hover{fill:var(--sky-d)}
+}
+@media(prefers-reduced-motion:reduce){.campus path,.floors button,.place{transition:none}}

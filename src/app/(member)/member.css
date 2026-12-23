@@ -1,0 +1,137 @@
+/* Student pages: matches, numbered steps, My reports. */
+
+/* Steps that somebody does one after the other: the look of .steps (globals.css), from top to bottom */
+.do-n{display:grid;margin-top:18px;counter-reset:n}
+.do-n li{position:relative;display:grid;grid-template-columns:28px minmax(0,1fr);gap:2px 14px;padding-bottom:20px;counter-increment:n}
+.do-n li:last-child{padding-bottom:0}
+.do-n li::before{content:counter(n);display:grid;place-items:center;width:28px;height:28px;border:1.5px solid var(--ink);border-radius:50%;background:var(--butter-l);color:var(--ink);font-size:.9375rem;font-weight:600;font-variant-numeric:tabular-nums}
+.do-n li:not(:last-child)::after{content:"";position:absolute;top:36px;bottom:8px;left:13px;width:2px;background:var(--line-2)}
+.do-n b{padding-top:2px;font-weight:600;line-height:1.35}
+.do-n li>span{grid-column:2;color:var(--soft);text-wrap:pretty}
+.do-n strong{font-weight:600;color:var(--ink)}
+
+/* The number to say at the desk */
+.say-ref{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px;max-width:none;margin-top:18px;padding:12px 18px;border:1.5px solid var(--ink);border-radius:16px;background:var(--mint)}
+.say-ref b{font:300 2.5rem/1.1 var(--serif);letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+
+.done p b,.do-n span b,.next-p p b{white-space:nowrap}
+
+/* Possible matches */
+.poss{display:grid;gap:28px 20px;margin-top:22px}
+.poss li{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}
+.poss a:not(.btn){display:block;border-radius:24px;text-decoration:none}
+.poss h3{margin-top:12px;font-size:1.125rem;font-weight:600;line-height:1.35;text-decoration:underline;text-decoration-color:transparent;text-underline-offset:.2em}
+.poss .iph{transition:border-color .15s}
+.poss .btn{flex:1 1 auto}
+.poss .row{gap:8px;margin-top:auto;padding-top:14px}
+.poss p{margin-top:2px}
+.poss .ans{position:relative;margin-top:auto}
+.poss .ans .row{margin-top:0}
+.poss li>:not(.ans){transition:opacity .25s}
+.poss .pale>:not(.ans){opacity:.4}
+.poss .pale .row{visibility:hidden}
+.poss .undo{position:absolute;inset:14px 0 auto;display:flex;align-items:center;gap:14px;font-weight:600;animation:arrive .25s ease-out}
+.poss .undo .btn{flex:none}
+.poss .ref{font-size:.9375rem}
+@media(hover:hover){.poss a:not(.btn):hover h3{text-decoration-color:currentColor}}
+.wait-line{display:flex;align-items:center;margin-top:14px;font-weight:600}
+@media(min-width:700px){.poss{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* My reports */
+.mr-part{margin-top:36px}
+.mr-part>h2{margin-bottom:16px;font-size:1.875rem}
+.mr-part>h2:focus{outline:none}
+/* News for you, Items you asked for: one box in two colours. Closed, the whole box is the button. */
+.mr-box{padding:0;border-width:1.5px;border-radius:20px}
+.mr-news{background:var(--butter-l)}
+.arrive>.mr-box{margin-bottom:14px}
+.alert+.arrive{margin-top:14px}
+.mr-box>h2{margin:0;font-size:1.5rem;line-height:1.25}
+.mr-fold-btn{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:61px;padding:10px 16px;border:0;border-radius:18.5px;background:none;color:inherit;font:inherit;letter-spacing:inherit;text-align:left;cursor:pointer;transition:background-color .15s}
+.mr-fold-t{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-width:0}
+.mr-fold-n{font-variant-numeric:tabular-nums}
+.mr-fold-new{font-family:var(--sans);letter-spacing:0;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mr-fold-ic{flex:none;opacity:.75;transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+.mr-fold-btn[aria-expanded="true"] .mr-fold-ic{transform:rotate(180deg)}
+.mr-fold-body{display:grid;grid-template-rows:1fr;opacity:1}
+.mr-fold-body[data-animate]{transition:grid-template-rows .22s cubic-bezier(.2,.8,.2,1),opacity .18s ease-out,visibility 0s}
+.mr-fold-body[data-closed]{grid-template-rows:0fr;opacity:0;visibility:hidden}
+.mr-fold-body[data-animate][data-closed]{transition:grid-template-rows .22s cubic-bezier(.2,.8,.2,1),opacity .16s ease-out,visibility 0s linear .22s}
+/* clip, not hidden: a hidden box can be scrolled. The space is on the rows, because padding here stays when closed. */
+.mr-fold-body>div{overflow:clip;min-height:0}
+@media(hover:hover){
+  .mr-fold-btn:hover{background:var(--butter-l)}
+  .mr-news .mr-fold-btn:hover{background:color-mix(in srgb,var(--butter) 55%,transparent)}
+}
+.mr-rows>li{padding:18px 16px;border-top:1.5px solid var(--ink)}
+.news-row{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 14px;align-items:start}
+.news-media{grid-column:1;grid-row:1}
+.news-head{grid-column:2;grid-row:1;min-width:0;align-self:center;overflow-wrap:anywhere}
+.news-photo{display:block;flex:none;border-radius:18px;text-decoration:none}
+.news-row .iph.thumb{width:72px;height:72px}
+.news-body{grid-column:1 / -1;grid-row:2;min-width:0;overflow-wrap:anywhere}
+.news-body p+p{margin-top:4px}
+.news-new{margin-bottom:6px}
+.news-row h3{font-size:1.125rem;font-weight:600;line-height:1.35}
+.news-row h3+p{margin-top:4px}
+.mr-rows p,.next-p p{text-wrap:pretty}
+.news-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.news-actions .btn{margin-top:0}
+.news-more{margin:0 16px 18px}
+.matched-item{display:grid;gap:14px;margin-top:16px;padding:14px;border:1.5px solid var(--ink);border-radius:20px;background:var(--card)}
+.matched-photo{display:block;border-radius:22px;text-decoration:none}
+.matched-info{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;overflow-wrap:anywhere}
+.matched-info h3{font-size:1.25rem;font-weight:600;line-height:1.3}
+.matched-info .btn{margin-top:8px}
+@media(hover:hover){.news-photo:hover .iph,.matched-photo:hover .iph{border-color:var(--green)}}
+.mr-row{display:flex;align-items:center;gap:14px;min-height:104px;padding:14px;margin-bottom:12px;background:var(--card);border:1.5px solid var(--ink);border-radius:var(--mid);text-decoration:none;transition:background-color .15s,transform .1s}
+.mr-row:active{transform:scale(.99)}
+.mr-row>div:nth-child(2){flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.mr-row h3{font-size:1.125rem;font-weight:600;line-height:1.3}
+.mr-row p{font-size:1rem;line-height:1.4}
+.mr-row .badge{margin-top:8px}
+.mr-row>.ic{opacity:.7}
+.mr-row .kind{padding:1px 9px;font-size:.875rem}
+.mr-row .row{align-items:center;gap:6px 10px;margin-bottom:4px}
+@media(hover:hover){.mr-row:hover{background:var(--butter-l)}}
+.asked{scroll-margin-top:24px}
+.asked-said{margin-bottom:14px;font-weight:600}
+.asked .news-body p+p{margin-top:8px}
+.asked .badge{margin-bottom:6px}
+.asked blockquote{margin-top:18px;overflow-wrap:anywhere;white-space:pre-line}
+.asked blockquote b{display:block;font-size:.9375rem;font-weight:400;color:var(--soft)}
+.asked .btn.plain{min-height:44px;margin:14px 0 0 -8px;padding:8px}
+.asked .btn.plain:not([aria-busy]){border-color:transparent;background:none;text-decoration:underline;text-underline-offset:.2em}
+.asked.new{background:var(--butter-l)}
+.asked:last-child{border-radius:0 0 18.5px 18.5px}
+.asked.new .do-n li::before{background:var(--card)}
+.asked:focus,#reports:focus{outline:none}
+
+/* One report */
+.rep-h{padding:12px 0 22px}
+.rep-h .row{align-items:center;margin:8px 0 12px}
+.mid .rep-h h1{font-size:clamp(2.125rem,5vw,3.25rem);overflow-wrap:anywhere}
+.rep-h+.steps{margin-bottom:24px}
+.steps time{color:var(--soft);font-weight:400}
+.rep-g{display:grid;gap:22px}
+.rep-g .iph{align-self:start}
+.rep-g .facts dd{margin-top:2px}
+.rep-end{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+.mid .panel.next-p{border-width:3px}
+.next-p h2:focus{outline:none}
+@media(min-width:700px){
+  .mr-part{margin-top:44px}.mr-part>h2{font-size:2.25rem}
+  .mr-box>h2{font-size:1.75rem}
+  .mr-fold-btn{padding:10px 20px}
+  .mr-rows>li{padding:20px}
+  .news-more{margin:0 20px 20px}
+  .news-row{grid-template-columns:96px minmax(0,1fr);grid-template-rows:auto 1fr;gap:4px 18px}
+  .news-media{grid-column:1;grid-row:1 / 3}
+  .news-head{grid-column:2;grid-row:1;align-self:start}
+  .news-body{grid-column:2;grid-row:2}
+  .news-row .iph.thumb{width:96px;height:96px}
+  .matched-item{grid-template-columns:minmax(0,240px) minmax(0,1fr);align-items:center;gap:20px;padding:16px}
+  .mr-row{gap:20px;padding:16px 20px 16px 16px}
+  .mr-row .badge{margin:0}
+  .rep-g{grid-template-columns:minmax(0,.8fr) minmax(0,1fr);gap:32px}
+}

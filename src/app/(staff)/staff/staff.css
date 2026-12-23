@@ -1,0 +1,211 @@
+/* What the staff pages need beside globals.css: photos in the lists, requests, one item, the lost report, the desk */
+
+/* Titles, panels and rows start on one line */
+.staff .title{padding-inline:0}
+.staff .h,.staff .folds h2{margin-inline:0}
+.staff .folds h2{margin-top:0}
+/* globals.css zeros margin on .staff .do for the item grid; keep the panel gap when another panel follows */
+.staff .do+.panel{margin-top:14px}
+
+/* The title with one button */
+.title.with-act{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px 24px}
+.title.with-act>div{flex:1 1 13rem}
+
+/* The order of a list: label in front, two halves of one control */
+.order{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;flex:none;max-width:100%}
+.order-label{font-size:.9375rem;font-weight:500;color:var(--soft)}
+.order-group{display:flex;flex-wrap:wrap;border:1.5px solid var(--ink);border-radius:12px;background:var(--card);overflow:hidden;max-width:100%}
+.order a{display:flex;align-items:center;min-height:44px;padding:0 14px;font-size:.9375rem;font-weight:500;text-decoration:none}
+.order [aria-current],.order [data-going]{background:var(--butter-l);font-weight:600}
+.order:has([data-going]) [aria-current]:not([data-going]){background:none;font-weight:500}
+.order :focus-visible{outline-offset:-4px;border-radius:12px}
+@media(hover:hover){.order a:not([aria-current]):hover{background:var(--cream)}}
+
+/* Photos in the lists */
+.r .iph.thumb,.reports .iph.thumb,.history .iph.thumb{width:64px;height:64px;border-radius:14px}
+.r .iph.thumb{color:var(--ink)}
+.items th .iph.thumb{width:56px;height:56px;border-radius:12px}
+/* Beside the title of an item it is only a sign: the large picture says why there is no photo */
+.ih .iph.thumb.drawn span{display:none}
+/* The brand is part of the link, but only the name has the line */
+.items tbody th a{gap:12px;text-decoration:none}
+.items tbody th a>span>span:first-child{text-decoration:underline var(--line);text-underline-offset:.2em}
+.r>span>span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+
+/* This month: two numbers, no job */
+.month{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 24px;margin:22px 0 0;color:var(--soft)}
+.staff .month h2{font-size:1rem;color:var(--ink)}
+.month b{color:var(--ink)}
+
+/* One item: the next step, then the photo beside the facts, then the rest */
+.about{padding:0}
+.pic{display:grid;gap:10px;justify-items:start;margin-bottom:18px}
+.pic .mut:empty{display:none}
+.pic .iph.large{max-width:460px}
+.orig{width:100%;max-height:60dvh;object-fit:contain;border:1.5px solid var(--ink);border-radius:16px;background:var(--cream)}
+.orig+.mut{margin-top:12px}
+.cp img{width:100%}
+.next>.panel{margin-bottom:0}
+.next h3,.cand h3{font-weight:600}
+.next .do>.plain{margin-top:14px;padding-inline:4px}
+
+/* What a person wrote who says that it is theirs */
+blockquote{padding:12px 14px;border-radius:14px;background:var(--butter-l);font-size:1.0625rem;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.asks{display:grid;gap:14px}
+.asks article{display:flex;flex-direction:column;gap:12px;min-width:0}
+.two-up article{padding:14px;border:1.5px solid var(--ink);border-radius:18px}
+.asks .when{display:block;font-size:.9375rem}
+.asks .row{margin-top:auto}
+.two-up .row .btn{flex:1 1 100%}
+.also{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
+.also h3{margin-bottom:12px}
+
+/* The reasons to delete */
+.reasons{display:grid;gap:8px}
+.reasons legend{margin-bottom:2px}
+.reasons label{position:relative;cursor:pointer}
+.reasons input[type=radio]{position:absolute;width:1px;height:1px;opacity:0}
+.reasons label>span{display:flex;align-items:center;min-height:48px;padding:8px 14px;border:1.5px solid var(--line-2);border-radius:12px;font-weight:400}
+.reasons :checked+span{border-color:var(--ink);background:var(--butter-l);font-weight:600}
+.reasons :focus-visible+span{outline:3px solid var(--ink);outline-offset:2px}
+@media(hover:hover){.reasons label:hover>span{border-color:var(--ink)}}
+
+/* A lost report: the closest items to compare */
+.cands{display:grid;gap:12px}
+.cand{display:grid;grid-template-columns:112px minmax(0,1fr);gap:12px 14px;align-items:start;padding:12px;border:1.5px solid var(--ink);border-radius:18px}
+.cand .iph{height:112px;border-width:1.5px;border-radius:14px}
+.cand p{font-size:.9375rem;line-height:1.4}
+.cand .btn{grid-column:1/-1}
+.reports .tick{margin-left:-10px}
+.reports strong a{text-decoration-color:var(--line-2)}
+.reports .btn.found{width:auto;margin:0;padding:8px 16px}
+/* On a phone the buttons stand under the words, so the words get the width */
+@media(max-width:699.98px){
+  /* All items: the place stands under the name, not under the photo */
+  .items td[data-l="Found at"]{padding-left:68px}
+  /* The day and the number stand at the right, beside the one or two lines of the place */
+  .items td[data-l="Found at"]{grid-row:2/4}
+  .items td[data-l=Reported]{grid-area:2/3;justify-self:end;color:var(--soft)}
+  .items td[data-l=Ref]{grid-row:3}
+  .reports li{display:grid;grid-template-columns:34px 64px minmax(0,1fr);gap:8px 10px;padding:14px 0}
+  .reports .day{grid-area:2/3;margin-top:-8px}
+  .reports li>.btn{grid-area:3/3;justify-self:start}
+  .reports li>.btn:last-child{justify-self:end;margin:0}
+}
+
+/* Hand in */
+.deskform{max-width:1120px}
+.desk{margin-top:26px;padding-top:22px;border-top:1.5px solid var(--line-2)}
+.desk h2{margin-bottom:14px}
+.desk>*+.field{margin-top:18px}
+.deskpick,.desknew{max-width:1120px}
+
+/* "Which item is it?": a search, category buttons, and a list that scrolls in its own box */
+.pick{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0}
+.pick>.field{max-width:34rem}
+.pick .chips button{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 13px;border:1.5px solid var(--line-2);border-radius:14px;background:var(--card);color:var(--ink);font:inherit;font-weight:500;white-space:nowrap;cursor:pointer;transition:background-color .15s}
+.pick .chips [aria-pressed=true]{border-color:var(--ink);background:var(--butter);font-weight:600}
+.pick .chips [aria-pressed=true] b{color:var(--ink)}
+.pick .chips{margin-block:0}
+.pick-n{font-variant-numeric:tabular-nums}
+.pick-list{max-height:min(36rem,64dvh);overflow-y:auto;overscroll-behavior:contain;padding:12px 0;border-block:1.5px solid var(--line-2)}
+.pick-list:focus-visible{outline-offset:2px}
+@media(hover:hover){.pick .chips button:hover{background:var(--mint)}.pick .chips [aria-pressed=true]:hover{background:var(--butter-hover)}}
+/* On To do the list takes the whole row, and in the green job it stands on a card */
+.job:has(.pick){grid-column:1/-1}
+.job.first .pick{margin-top:16px;padding:16px;border-radius:20px;background:var(--card);color:var(--ink)}
+.job.first .pick :focus-visible{outline-color:var(--ink)}
+.job>.pick{margin-top:12px}
+
+@media(min-width:560px){
+  .two-up{grid-template-columns:1fr 1fr}
+  .cand{grid-template-columns:132px minmax(0,1fr) auto}
+  .cand .iph{height:132px}
+  .cand .btn{grid-column:auto;align-self:center}
+}
+@media(min-width:700px){
+  .staff .do+.panel{margin-top:20px}
+  .month{margin-top:28px}
+  /* The photo in the head is for a phone, where the large one stands under the next step */
+  .it .iph.thumb{display:none}
+  .about{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 24px}
+  .about h2{grid-column:1/-1}
+  .about .facts{align-content:start}
+  .about .pic{margin-bottom:0}
+  .reports li{align-items:center}
+  .reports .btn:not(.found){margin:0 -6px 0 0}
+}
+@media(min-width:700px) and (max-width:1099.98px){
+  /* As on a phone: the slot says that an item is stored, and the status stands there for the others */
+  .items th:nth-child(5){display:none}
+  .items tbody tr[data-status=stored] [data-l=Status],.items tbody tr:not([data-status=stored]) .at{display:none}
+  .reports .far{position:absolute;width:1px;height:1px;clip-path:inset(50%)}
+}
+@media(min-width:700px){
+  .items td[data-l=Reported],.items thead th{white-space:nowrap}
+  .reports .day{flex:none;white-space:nowrap}.reports .day .mut{display:block}
+}
+/* History: a row of Lost reports, with the day, View more and two symbols at its end, and the rest of the record under it */
+.history>li{border-top:1px solid var(--line);display:grid;grid-template-columns:64px minmax(0,1fr);gap:4px 12px;align-items:start;padding:16px 0}
+.history>li:first-child{border-top:0;padding-top:2px}
+.history>li>div>p{font-size:.9375rem;line-height:1.4}
+.history>li>div>.row{gap:4px 10px;align-items:center;font-size:1rem}
+.history strong{font-weight:600}
+.history strong button{display:inline-block;padding:6px 0;margin:-6px 0;border:0;background:none;font:inherit;color:inherit;text-align:left;text-decoration:underline;text-decoration-color:var(--line-2);text-underline-offset:.2em;cursor:pointer}
+.history .pic-go{display:block;padding:0;border:0;background:none;border-radius:14px;color:inherit;cursor:pointer}
+@media(hover:hover){.history strong button:hover{text-decoration-color:currentColor}.history .pic-go:hover .iph.thumb{box-shadow:0 0 0 2px var(--ink)}}
+.history .when{grid-column:2;font-size:.9375rem;font-variant-numeric:tabular-nums}
+.history .acts{grid-column:2;display:grid;grid-template-columns:auto 1fr 44px 44px;margin:0 -8px 0 -4px;align-items:center}
+.history .acts .btn{position:relative;width:auto;margin:0;padding:0}
+.history .acts .see{justify-self:start;padding-inline:4px}
+.history .acts .sym{grid-column:3;grid-row:1;width:44px}
+.history .acts .sym:last-child{grid-column:4}
+.history .sym .ic{margin:0}
+.history .sym::after{content:attr(data-tip);position:absolute;z-index:2;right:0;bottom:calc(100% + 6px);padding:5px 10px;border-radius:9px;background:var(--ink);color:var(--cream);font-size:.875rem;font-weight:500;line-height:1.3;white-space:nowrap;text-decoration:none;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .15s}
+.history .sym:focus-visible::after{opacity:1;visibility:visible}
+@media(hover:hover){.history .sym:hover::after{opacity:1;visibility:visible}}
+.history .rec{grid-column:1/-1;margin-top:6px;padding:16px;border-radius:16px;background:var(--cream)}
+.history .rec[hidden]{display:none}
+.history .rec .hist{margin-top:6px}.history .rec .hist li+li{margin-top:8px;padding-top:8px}
+.history .rec .end{margin-top:14px}
+.history .change dd{display:grid;grid-template-columns:4rem minmax(0,1fr)}
+@media(min-width:700px){
+  .history>li>div>p,.history .when{font-size:1rem}
+  .history>li{grid-template-columns:64px minmax(0,1fr) auto;gap:4px 18px;align-items:center}
+  .history .when{grid-column:3;grid-row:1;align-self:start;text-align:right}
+  .history .acts{grid-column:3;grid-row:2;grid-template-columns:6.5rem 44px 44px;margin:0}
+  .history .acts .see{justify-self:end;padding-inline:8px}
+  .history .acts .sym{grid-column:2}.history .acts .sym:last-child{grid-column:3}
+  .history>li>:first-child,.history>li>:first-child+div{grid-row:1/3;align-self:start}
+  .history .rec{grid-row:3;margin-top:10px;padding:18px 20px}
+  /* The four short facts share a line, at the same place on every line of History */
+  .history .rec .facts{display:flex;flex-wrap:wrap}
+  .history .rec .facts>*{flex:1 1 13rem}.history .rec .facts>.full:not(.short){flex-basis:100%}
+}
+@media(min-width:1100px){
+  .history>li{grid-template-columns:64px minmax(0,1fr) auto auto}
+  .history .when{align-self:center;padding-right:8px}.history .when .mut{display:block}
+  .history .acts{grid-column:4;grid-row:1}
+  .history>li>:first-child,.history>li>:first-child+div{grid-row:1;align-self:center}
+  .history .rec{grid-row:2}
+}
+@media(min-width:1000px) and (min-height:560px){
+  /* What the right column is longer than the left one goes to the end, not between the parts */
+  .itg{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-template-rows:auto 1fr;gap:22px 32px;align-items:start}
+  .pic .iph.large{max-width:none}
+  .next{grid-column:1;grid-row:1}
+  .folds{grid-column:1}
+  .about{display:block;grid-column:2;grid-row:1/3;padding-top:0}.about .pic{margin-bottom:18px}
+  .about .facts{grid-template-columns:1fr 1fr}
+}
+
+/* "More" of one item is one list with thin lines, not a stack of boxes */
+.folds{gap:0}
+.folds h2{margin-bottom:12px}
+.folds .fold{border-radius:0;border-block-width:0}
+.folds .fold+.fold{border-top:1px solid var(--line)}
+.folds h2+.fold{border-top:1.5px solid var(--ink);border-radius:18px 18px 0 0}
+.folds .fold:has(+.delrow){border-bottom:1.5px solid var(--ink);border-radius:0 0 18px 18px}
+.folds h2+.fold:has(+.delrow){border-radius:18px}
+.folds .fold summary{border-radius:16px}
+.staff form>.swap{display:flex;margin:4px 0 -8px;padding-inline:0}

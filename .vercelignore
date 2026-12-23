@@ -1,0 +1,5 @@
+# Never leaves this computer (any folder level)
+.env*
+accounts.local.md
+.next
+node_modules
