@@ -6,6 +6,9 @@ export interface ReportValues {
   kind: ReportKind | "";
   /** False: the AI read the kind, so it does not count as a choice in the next fill. */
   kindChosen: boolean;
+  /** The same for the place with its room, and for the date. */
+  placeChosen: boolean;
+  dateChosen: boolean;
   sentence: string;
   category: Category | "";
   itemName: string;
@@ -20,6 +23,8 @@ export interface ReportValues {
 export const emptyReport = (today: string, kind: ReportKind | null = null): ReportValues => ({
   kind: kind ?? "",
   kindChosen: kind !== null,
+  placeChosen: false,
+  dateChosen: false,
   sentence: "",
   category: "",
   itemName: "",
@@ -66,14 +71,17 @@ export function filledByAi(read: FormDraft, now: ReportValues): Partial<ReportVa
     description: read.description,
   };
   if (!now.kindChosen) next.kind = read.kind ?? "";
-  // A photo alone does not say where or when, so what was typed there stays.
-  if (read.place) {
+  // Without a place or a day in the text, what the user chose stays, but not what an earlier fill put there.
+  if (read.place || !now.placeChosen) {
     // A room code has no room field, so what comes after the code stays in the place.
     const split = isRoomCode(read.place) ? { place: tidyPlace(read.place), room: "" } : splitPlace(read.place);
     next.place = split.place;
     next.room = split.room;
+    next.placeChosen = false;
   }
-  // Without a day in the text, a day that the user chose before stays too.
-  if (read.date_given) next.date = read.date;
+  if (read.date_given || !now.dateChosen) {
+    next.date = read.date; // today when the text has no day
+    next.dateChosen = false;
+  }
   return next;
 }

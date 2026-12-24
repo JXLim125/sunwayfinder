@@ -122,6 +122,11 @@ export function ReportForm<Saved extends { ok: true }>({
   const { sentence, category, itemName, colours, brand, place, room, date, description } = values;
   const kind = onlyKind ?? (values.kind || null);
   const set = (patch: Partial<ReportValues>) => setValues((now) => ({ ...now, ...patch }));
+  // For the AI answer, which comes seconds later: what the user chose in the meantime counts too.
+  const latest = useRef(values);
+  useEffect(() => {
+    latest.current = values;
+  }, [values]);
 
   /** An address of the new photo, for its preview. */
   const [photo, setPhoto] = useState<string | null>(null);
@@ -174,8 +179,8 @@ export function ReportForm<Saved extends { ok: true }>({
   const [fillRounds, setFillRounds] = useState<Partial<Record<keyof ReportValues, number>>>({});
 
   function applyDraft(read: FormDraft) {
-    const next = filledByAi(read, values);
-    const guessed = !read.date_given && date === today;
+    const next = filledByAi(read, latest.current);
+    const guessed = !read.date_given && !latest.current.dateChosen;
     set(next);
     setFillRounds((now) => ({
       ...now,
@@ -220,7 +225,7 @@ export function ReportForm<Saved extends { ok: true }>({
       applyDraft(result.draft);
       setFormError(null);
       setFilledFrom(source);
-      const known = onlyKind || result.draft.kind;
+      const known = onlyKind || latest.current.kindChosen || result.draft.kind;
       setFieldErrors(known ? {} : { kind: "Choose whether you lost or found the item." });
       setFocusTarget({ id: known ? "report-ai-notices" : "report-kind" });
     });
@@ -523,7 +528,7 @@ export function ReportForm<Saved extends { ok: true }>({
               required
               value={date}
               onChange={(next) => {
-                set({ date: next });
+                set({ date: next, dateChosen: true });
                 setNoDay(false);
                 clearFieldError("date");
               }}
@@ -589,7 +594,7 @@ export function ReportForm<Saved extends { ok: true }>({
               value={place}
               onChange={(next, picked) => {
                 if (next === place) return;
-                set(picked ? { place: next, room: "" } : { place: next });
+                set({ place: next, placeChosen: true, ...(picked && { room: "" }) });
                 clearFieldError("place");
               }}
               error={fieldErrors.place}
@@ -608,7 +613,7 @@ export function ReportForm<Saved extends { ok: true }>({
                 maxLength={MAX_PLACE}
                 value={room}
                 onChange={(e) => {
-                  set({ room: e.target.value });
+                  set({ room: e.target.value, placeChosen: true });
                   clearFieldError("room");
                 }}
                 error={fieldErrors.room}
