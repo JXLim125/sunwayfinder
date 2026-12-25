@@ -48,6 +48,9 @@ export interface OpenRequest {
   /** What only the owner knows, as typed. */
   proof: string;
   created_at: string;
+  /** Only of a visitor, who has no login. */
+  guest_name: string | null;
+  guest_phone: string | null;
 }
 
 /** "This is mine", and no answer yet. The one that waits longest comes first. */
@@ -56,7 +59,7 @@ export const readRequests = cache(async (): Promise<OpenRequest[]> => {
   return readAll<OpenRequest>((from, to) =>
     supabase
       .from("owner_requests")
-      .select("id, item_id, proof, created_at")
+      .select("id, item_id, proof, created_at, guest_name, guest_phone")
       .eq("status", "open")
       .order("created_at")
       .order("id")

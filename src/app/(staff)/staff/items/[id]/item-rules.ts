@@ -113,15 +113,27 @@ export const NAME_MISSING = "Say what it is, for example: laptop charger.";
 /** An IC number is often written with hyphens. */
 const plainId = (typed: string) => typed.replace(/[\s-]/g, "").toUpperCase();
 
+interface Someone {
+  name: string;
+  loginId: string;
+  /** Only of a visitor. The ID of a visitor is not known, so the name decides. */
+  phone?: string;
+}
+
+export const isSamePerson = (kept: Someone, to: { name: string; loginId: string }): boolean =>
+  kept.phone
+    ? kept.name.trim().toLowerCase() === to.name.trim().toLowerCase()
+    : plainId(kept.loginId) === plainId(to.loginId);
+
 /** What staff are asked before an item goes. Two people can have one name, so another person comes with the ID. */
 export function claimQuestion(
   refNo: string,
   to: { name: string; loginId: string },
-  keptFor: { name: string; loginId: string } | null
+  keptFor: Someone | null
 ): { another: boolean; title: string; button: string } {
-  if (!keptFor || plainId(keptFor.loginId) === plainId(to.loginId)) {
+  if (!keptFor || isSamePerson(keptFor, to)) {
     return { another: false, title: `Give ${refNo} to ${to.name}?`, button: "Confirm claim" };
   }
   const receiver = `${to.name} (${plainId(to.loginId)})`;
-  return { another: true, title: `Kept for ${keptFor.name} (${keptFor.loginId}). Give it to ${receiver}?`, button: `Give it to ${receiver}` };
+  return { another: true, title: `Kept for ${keptFor.name} (${keptFor.phone ? `visitor, ${keptFor.phone}` : keptFor.loginId}). Give it to ${receiver}?`, button: `Give it to ${receiver}` };
 }

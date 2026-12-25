@@ -1,5 +1,5 @@
 // The text of "This is mine", kept in this tab until it is sent, so that an ended login does not lose it. The key holds
-// the person: whoever logs in next in this tab does not see it.
+// the person, or "visitor" without a login: whoever logs in next in this tab does not see it.
 const PREFIX = "mine-proof:";
 
 /** No storage, or it is full: the form works, it only forgets. */

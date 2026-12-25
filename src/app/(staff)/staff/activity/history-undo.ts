@@ -57,7 +57,7 @@ export interface HistoryLostReport extends HistoryThing {
 
 export interface HistoryRequest {
   id: string;
-  user_id: string;
+  /** Of a visitor as the log writes it: "visitor:" and the phone number. */
   login_id: string;
   full_name: string;
   status: string;
@@ -103,6 +103,8 @@ export type HistoryUndo =
       refNo: string;
       answer: "ready" | "declined";
       person: string;
+      /** Only of a visitor, who has no notice. */
+      phone: string | null;
     }
   | {
       kind: "unmark_lost_found";
@@ -156,6 +158,12 @@ export interface HistoryData {
   /** Slots and boxes that are in use, with their labels. */
   activePlaces: ReadonlyMap<number, string>;
 }
+
+/** Stands before the phone number of a visitor in a line (0019_visitor_claims.sql). */
+export const VISITOR = "visitor:";
+
+/** "visitor:0123456789" in a line, in words. */
+const idInWords = (loginId: string) => loginId.replace(VISITOR, "visitor, ");
 
 export function parseAnswerDetail(detail: string): { ref: string; answer: "ready" | "declined"; loginId: string } | null {
   const match = /^(F-\d+)\s+(ready|declined)\s+for\s+(\S+)$/.exec(detail.trim());
@@ -367,7 +375,7 @@ function resolveUndo(
     if (matches.length !== 1) return null;
     const target = matches[0];
     const alreadyAsked = requests.some(
-      (r) => r.user_id === target.user_id && r.id !== target.id && (r.status === "open" || r.status === "ready")
+      (r) => r.login_id === target.login_id && r.id !== target.id && (r.status === "open" || r.status === "ready")
     );
     if (alreadyAsked) return null;
     return {
@@ -375,7 +383,8 @@ function resolveUndo(
       requestId: target.id,
       refNo: item.ref_no,
       answer: parsed.answer,
-      person: target.full_name ? `${target.full_name} (${target.login_id})` : target.login_id,
+      person: target.full_name ? `${target.full_name} (${idInWords(target.login_id)})` : target.login_id,
+      phone: target.login_id.startsWith(VISITOR) ? target.login_id.slice(VISITOR.length) : null,
     };
   }
 
@@ -409,9 +418,18 @@ function personOf(entry: ActivityLogRow, data: HistoryData, newest: boolean): st
   if (!entry.item_id) return null;
   // The claim is replaced by a newer one, so an older line must not get its name.
   if (entry.action === "record_claim") return newest ? (data.claimsByItem.get(entry.item_id)?.person ?? null) : null;
+  return askerOf(entry, data);
+}
+
+/** The person whose ID or phone number ends the line of an answer, or of a claim of an item that was kept for another one. */
+function askerOf(entry: ActivityLogRow, data: HistoryData): string | null {
   const loginId = / for (\S+)$/.exec(entry.detail ?? "")?.[1];
-  const asker = data.requestsByItem.get(entry.item_id)?.find((request) => request.login_id === loginId);
-  return asker?.full_name ? `${asker.full_name} (${asker.login_id})` : null;
+  if (!entry.item_id || !loginId) return null;
+  // One phone can ask twice with two names, and then it is not known which one the line means.
+  const names = new Set(data.requestsByItem.get(entry.item_id)?.filter((r) => r.login_id === loginId).map((r) => r.full_name));
+  const [name] = names;
+  if (names.size === 1 && name) return `${name} (${idInWords(loginId)})`;
+  return loginId.startsWith(VISITOR) ? idInWords(loginId) : null;
 }
 
 export function buildHistoryRows(data: HistoryData): HistoryRowView[] {
@@ -431,7 +449,7 @@ export function buildHistoryRows(data: HistoryData): HistoryRowView[] {
     const undo = resolveUndo(entry, changes, data, maxByKey);
     const [day, time] = formatDateTime(entry.at).split(", ");
     const label = activityLabel(entry.action, rest);
-    const said = lineOf(entry.action, rest, { person: personOf(entry, data, newest), otherTitle: lost ? titleOf(item) : null, changes });
+    const said = lineOf(entry.action, rest, { person: personOf(entry, data, newest), otherTitle: lost ? titleOf(item) : null, keptFor: askerOf(entry, data), changes });
     // "Photo replaced" once is enough.
     const whole = said === label ? "" : said;
     const line = shortened(whole, LINE_MOST);

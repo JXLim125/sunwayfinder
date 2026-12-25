@@ -1,13 +1,23 @@
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import type { Person } from "./logic";
 
-export interface RequestView {
+export interface RequestView extends Person {
   id: string;
-  name: string;
-  loginId: string;
   /** What only the owner knows, as typed. */
   proof: string;
   /** When, in words. */
   asked: string;
+}
+
+/** The ID of the person, or for a visitor the phone number. */
+export function PersonId({ person: { loginId, phone } }: { person: Person }) {
+  if (!phone) return <span className="mut">{loginId}</span>;
+  return (
+    <>
+      <Badge>Visitor</Badge> <a href={`tel:${phone}`}>{phone}</a>
+    </>
+  );
 }
 
 /** What each person wrote, side by side. Without `onKeep` the item is kept for another one already. */
@@ -31,7 +41,7 @@ export function RequestList({
         <article key={request.id} aria-label={request.name}>
           <blockquote>{request.proof}</blockquote>
           <p>
-            <b>{request.name}</b> <span className="mut">{request.loginId}</span>
+            <b>{request.name}</b> <PersonId person={request} />
             <span className="mut when">{request.asked}</span>
           </p>
           <div className="row">

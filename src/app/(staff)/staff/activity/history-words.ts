@@ -123,7 +123,7 @@ function listed(names: string[]): string {
 export function lineOf(
   action: string,
   rest: string,
-  { person, otherTitle, changes }: { person: string | null; otherTitle: string | null; changes: HistoryChange[] }
+  { person, otherTitle, keptFor, changes }: { person: string | null; otherTitle: string | null; keptFor: string | null; changes: HistoryChange[] }
 ): string {
   const one = changes[0];
   switch (action) {
@@ -175,8 +175,9 @@ export function lineOf(
       break;
     }
     case "record_claim": {
-      const [, place] = /^from ([^;]+)/.exec(rest) ?? [];
-      if (place) return person ? `To ${person}, from ${place}.` : `Taken from ${place}.`;
+      const [, place, id] = /^from ([^;]+)(?:; was kept for (\S+))?/.exec(rest) ?? [];
+      const other = id ? ` It was kept for ${keptFor ?? id}.` : "";
+      if (place) return (person ? `To ${person}, from ${place}.` : `Taken from ${place}.`) + other;
       break;
     }
     case "restore_deleted": {

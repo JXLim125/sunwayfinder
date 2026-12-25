@@ -65,15 +65,25 @@ export async function loadShelfSnapshot(
   };
 }
 
+/** `user_id` is null for a visitor, and then both guest fields are there. */
+export interface RequestRow {
+  id: string;
+  user_id: string | null;
+  guest_name: string | null;
+  guest_phone: string | null;
+  proof: string;
+  created_at: string;
+}
+
 interface KeptRow {
-  request: { id: string; user_id: string; proof: string; created_at: string } | null;
+  request: RequestRow | null;
   report: { id: string; ref_no: string; reporter_id: string } | null;
 }
 
 /** Why the item waits for one person: a request that staff said yes to, or a lost report that it was found for. */
 export async function readKept(supabase: SupabaseClient, itemId: string): Promise<KeptRow | null> {
   const [requests, reports] = await Promise.all([
-    supabase.from("owner_requests").select("id, user_id, proof, created_at").eq("item_id", itemId).eq("status", "ready"),
+    supabase.from("owner_requests").select("id, user_id, guest_name, guest_phone, proof, created_at").eq("item_id", itemId).eq("status", "ready"),
     supabase
       .from("lost_reports")
       .select("id, ref_no, reporter_id")
@@ -86,9 +96,15 @@ export async function readKept(supabase: SupabaseClient, itemId: string): Promis
   return request || report ? { request, report } : null;
 }
 
+/** The person of a request without a login, or null. */
+export const visitorOf = ({ guest_name, guest_phone }: RequestRow): Person | null =>
+  guest_name && guest_phone ? { name: guest_name, loginId: "", phone: guest_phone } : null;
+
 export async function readKeptFor(supabase: SupabaseClient, itemId: string): Promise<Person | null> {
   const kept = await readKept(supabase, itemId);
   if (!kept) return null;
+  const visitor = kept.request && visitorOf(kept.request);
+  if (visitor) return visitor;
   const { data, error } = await supabase
     .from("profiles")
     .select("full_name, login_id")

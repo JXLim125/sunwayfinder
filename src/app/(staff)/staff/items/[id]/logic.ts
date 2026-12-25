@@ -3,7 +3,7 @@ import type { PhotoBucket } from "@/lib/photos/store";
 import { basicColourOf, cleanColour } from "@/lib/colours";
 import { tidyPlace } from "@/lib/places";
 import { isValidUuid } from "../../dates";
-import { NAME_MISSING } from "./item-rules";
+import { isSamePerson, NAME_MISSING } from "./item-rules";
 import {
   extractDbErrorCode,
   mapDbError,
@@ -274,7 +274,7 @@ export async function moveItemLogic(
 /** The answer to "This is mine". `seen` is the status on the screen: the second of two staff members changes nothing. */
 export async function answerRequestLogic(
   client: RpcClientLike,
-  input: { requestId: string; answer: string; seen: string }
+  input: { requestId: string; answer: string; seen: string; phone?: string }
 ): Promise<SimpleActionResult> {
   if (!isValidUuid(input.requestId)) return { ok: false, error: mapDbError({ message: "request_not_found" }) };
   if (!["ready", "declined"].includes(input.answer) || !["open", "ready"].includes(input.seen)) {
@@ -286,6 +286,15 @@ export async function answerRequestLogic(
     seen: input.seen,
   });
   if (error) return { ok: false, error: mapDbError(error), code: extractDbErrorCode(error) };
+  if (input.phone) {
+    return {
+      ok: true,
+      message:
+        input.answer === "ready"
+          ? `The item is kept. A visitor sees no notice, so phone ${input.phone} now.`
+          : `Saved. A visitor sees no notice. You can phone ${input.phone}.`,
+    };
+  }
   return {
     ok: true,
     message:
@@ -397,7 +406,10 @@ export async function correctCashLogic(
 
 export interface Person {
   name: string;
+  /** Empty for a visitor. */
   loginId: string;
+  /** Only of a visitor, who has no login and gets no notice. */
+  phone?: string;
 }
 
 /** As the database saves it: an IC number is often written with hyphens. */
@@ -459,7 +471,7 @@ export async function recordClaimLogic(
 
   if (!input.toAnother) {
     const kept = await deps.keptFor();
-    if (kept && cleanLoginId(kept.loginId) !== loginId) {
+    if (kept && !isSamePerson(kept, { name, loginId })) {
       return { ok: false, error: `This item is kept for ${kept.name}.`, keptFor: kept };
     }
   }
@@ -518,11 +530,16 @@ export async function undoReceiveLogic(
 }
 
 /** For "Keep it for this person" or "Not theirs" pressed by mistake. */
-export async function undoAnswerLogic(client: RpcClientLike, input: { requestId: string }): Promise<SimpleActionResult> {
+export async function undoAnswerLogic(client: RpcClientLike, input: { requestId: string; phone?: string }): Promise<SimpleActionResult> {
   if (!isValidUuid(input.requestId)) return { ok: false, error: mapDbError({ message: "request_not_found" }) };
   const { error } = await client.rpc("undo_answer", { id: input.requestId });
   if (error) return { ok: false, error: mapDbError(error), code: extractDbErrorCode(error) };
-  return { ok: true, message: "The answer is undone. The request is open again, and its notice is gone." };
+  return {
+    ok: true,
+    message: input.phone
+      ? `The answer is undone. The request is open again. If you phoned ${input.phone}, phone again.`
+      : "The answer is undone. The request is open again, and its notice is gone.",
+  };
 }
 
 /** Security and admin. The item goes back to storage and the photo of the person is erased. */

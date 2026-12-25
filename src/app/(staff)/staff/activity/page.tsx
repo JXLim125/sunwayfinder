@@ -19,6 +19,7 @@ import {
   type HistoryLostReport,
   type HistoryProfile,
   type HistoryRequest,
+  VISITOR,
 } from "./history-undo";
 
 export const dynamic = "force-dynamic";
@@ -55,7 +56,8 @@ function groupByItem<T extends { item_id: string }>(rows: T[]): Map<string, T[]>
 interface RawRequestRow {
   id: string;
   item_id: string;
-  user_id: string;
+  guest_name: string | null;
+  guest_phone: string | null;
   status: string;
   requester?: Person;
 }
@@ -122,7 +124,7 @@ async function historyPage({ page: rawPage, order }: RawSearchParams) {
   ];
   const receiveItemIds = itemIdsOf("receive_item");
   const claimItemIds = itemIdsOf("record_claim");
-  const requestItemIds = itemIdsOf("receive_item", "answer_request", "undo_answer");
+  const requestItemIds = itemIdsOf("receive_item", "record_claim", "answer_request", "undo_answer");
 
   // What came after the oldest line that may have Undo.
   const undoable = logs.filter((l) => l.item_id && (l.undo || ITEM_UNDO_ACTIONS.includes(l.action)));
@@ -189,7 +191,7 @@ async function historyPage({ page: rawPage, order }: RawSearchParams) {
     requestItemIds.length > 0
       ? supabase
           .from("owner_requests")
-          .select("id, item_id, user_id, status, requester:profiles!user_id(login_id, full_name)")
+          .select("id, item_id, guest_name, guest_phone, status, requester:profiles!user_id(login_id, full_name)")
           .in("item_id", requestItemIds)
       : empty,
     undoable.length > 0
@@ -244,9 +246,8 @@ async function historyPage({ page: rawPage, order }: RawSearchParams) {
     const list = requestsByItem.get(r.item_id) ?? [];
     list.push({
       id: r.id,
-      user_id: r.user_id,
-      login_id: req?.login_id ?? "",
-      full_name: req?.full_name ?? "",
+      login_id: r.guest_phone ? VISITOR + r.guest_phone : (req?.login_id ?? ""),
+      full_name: r.guest_name ?? req?.full_name ?? "",
       status: r.status,
     });
     requestsByItem.set(r.item_id, list);
