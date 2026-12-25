@@ -9,6 +9,11 @@ import { sessionIdOf, stampFor, timeCookie } from "./last-use";
 /** The address of the page, from src/proxy.ts. For a Server Action it is the page that called it. */
 export const currentPath = async () => (await headers()).get(PATH_HEADER) ?? "/";
 
+// Vercel writes this header itself. Anywhere else a visitor could invent it, and get new tries with each new address.
+export async function networkAddress() {
+  return process.env.VERCEL ? (await headers()).get("x-vercel-forwarded-for") : null;
+}
+
 /** The session that this page uses. A staff page never uses the student's one. The login check asks here too (auth.ts). */
 export const sessionHere = async (area?: Area): Promise<Area> =>
   (area ?? areaOf(await currentPath())) === "staff" ? "staff" : publicSession((await cookies()).getAll());

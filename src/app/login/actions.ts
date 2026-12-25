@@ -1,6 +1,6 @@
 "use server";
 
-import { cookies, headers } from "next/headers";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { readProfile, sessionFor } from "@/lib/auth";
@@ -8,7 +8,7 @@ import { adminClient } from "@/lib/supabase/admin";
 import { areaOf, safeNext } from "@/lib/supabase/area";
 import { endSession, forgetOldStaff } from "@/lib/supabase/end-session";
 import { timeCookie } from "@/lib/supabase/last-use";
-import { currentPath, passwordClient, saveSession, signingKeys } from "@/lib/supabase/server";
+import { currentPath, networkAddress, passwordClient, saveSession, signingKeys } from "@/lib/supabase/server";
 import { homePath } from "./home-path";
 import { loginEmail, parseLoginId } from "./login-id";
 
@@ -30,11 +30,6 @@ const REFUSAL_MS = 1500;
 const TRIES = 5;
 const TRIES_FROM_ALL = 50;
 const BREAK_MINUTES = 15;
-
-// Vercel writes this header itself. Anywhere else a visitor could invent it, and get new tries with each new address.
-async function networkAddress() {
-  return process.env.VERCEL ? (await headers()).get("x-vercel-forwarded-for") : null;
-}
 
 // Wrong passwords count for the ID together with the network address, so nobody can lock out an ID from elsewhere.
 async function countLogin(name: "login_check" | "login_result", args: { login_id: string; ok?: boolean }) {

@@ -42,7 +42,7 @@ import { resolveItemBack } from "./item-back";
 import { ItemPicture, type PhotoFacts } from "./item-photos";
 import { categoryChangeMakesDetailsPublic, claimQuestion, NAME_MISSING, needsCash, needsCheck, nextStep, photoMark, receiveFocus, undoGiveBackConfirmText, undoReceiveBlock } from "./item-rules";
 import type { Person, ShelfSnapshot } from "./logic";
-import { RequestList, type RequestView } from "./request-list";
+import { PersonId, RequestList, type RequestView } from "./request-list";
 import { Steps } from "./steps";
 
 /** The one person the item waits for: security said yes to the request, or found it for a lost report. */
@@ -289,7 +289,7 @@ export function ItemActionsPanel({
 
   function onKeep(request: RequestView) {
     void run(`answer-${request.id}`, () =>
-      answerRequestAction(formOf({ requestId: request.id, answer: "ready", seen: "open" }))
+      answerRequestAction(formOf({ requestId: request.id, answer: "ready", seen: "open", phone: request.phone ?? "" }))
     );
   }
 
@@ -302,12 +302,14 @@ export function ItemActionsPanel({
       body: (
         <p>
           <OneLine>
-            {request.name} sees a notice that {item.refNo} is not theirs. The item stays here.
+            {request.phone
+              ? `${request.name} is a visitor and sees no notice. You can phone ${request.phone}. The item stays here.`
+              : `${request.name} sees a notice that ${item.refNo} is not theirs. The item stays here.`}
           </OneLine>
         </p>
       ),
       onConfirm: () =>
-        void run(step, () => answerRequestAction(formOf({ requestId: request.id, answer: "declined", seen }))),
+        void run(step, () => answerRequestAction(formOf({ requestId: request.id, answer: "declined", seen, phone: request.phone ?? "" }))),
     });
   }
 
@@ -329,9 +331,11 @@ export function ItemActionsPanel({
           {another && keptFor && (
             <p>
               <b>
-                {keptFor.name} ({keptFor.loginId})
+                {keptFor.name} ({keptFor.phone ?? keptFor.loginId})
               </b>{" "}
-              was told to come for this item, and will see a notice that it is not theirs.
+              {keptFor.phone
+                ? "is a visitor. Is this the same person? Compare with the ID. If not, phone the visitor: there is no notice."
+                : "was told to come for this item, and will see a notice that it is not theirs."}
             </p>
           )}
           <p>
@@ -456,7 +460,7 @@ export function ItemActionsPanel({
   }
 
   function onReopen(request: RequestView) {
-    void run(`reopen-${request.id}`, () => undoAnswerAction(formOf({ requestId: request.id })));
+    void run(`reopen-${request.id}`, () => undoAnswerAction(formOf({ requestId: request.id, phone: request.phone ?? "" })));
   }
 
   // The page is not loaded again here: it would be "not found" before staff read the message.
@@ -560,8 +564,12 @@ export function ItemActionsPanel({
       <h2>{requests.length === 1 ? "Someone says it is theirs" : `${requests.length} people say it is theirs`}</h2>
       <p className="mut">
         {requests.length === 1
-          ? "Does this fit the item? Then the person is told to come."
-          : "Whose words fit the item? Keep it for one, and that person is told to come."}
+          ? requests[0].phone
+            ? "Does this fit the item? Then keep it, and phone the visitor to come."
+            : "Does this fit the item? Then the person is told to come."
+          : `Whose words fit the item? Keep it for one, and that person is told to come.${
+              requests.some((request) => request.phone) ? " Phone a visitor yourself." : ""
+            }`}
       </p>
       <RequestList
         requests={requests}
@@ -578,10 +586,16 @@ export function ItemActionsPanel({
     <section className="panel do">
       <h2>Kept for {person.name}</h2>
       <p className="mut">
-        <OneLine>
-          ID {person.loginId}. {person.report && `It was found for the lost report ${person.report.refNo}. `}This person
-          was told to come.
-        </OneLine>
+        {person.phone ? (
+          <>
+            <PersonId person={person} /> Phone this person to come, and look at the ID.
+          </>
+        ) : (
+          <OneLine>
+            ID {person.loginId}. {person.report && `It was found for the lost report ${person.report.refNo}. `}This person
+            was told to come.
+          </OneLine>
+        )}
       </p>
       {person.request && <blockquote className="mt">{person.request.proof}</blockquote>}
       <div className="row mt">
@@ -937,7 +951,7 @@ export function ItemActionsPanel({
                   <article key={request.id} aria-label={request.name}>
                     <blockquote>{request.proof}</blockquote>
                     <p>
-                      <b>{request.name}</b> <span className="mut">{request.loginId}</span>
+                      <b>{request.name}</b> <PersonId person={request} />
                     </p>
                     <div className="row">
                       <Button

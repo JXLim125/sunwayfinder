@@ -62,13 +62,14 @@ export function Thumb({ item, first }: { item: RowItem; first?: boolean }) {
 }
 
 /** An item as a row of a `ul.rs`. The whole row is the link. */
-export function ItemRow({ item, note, aside, first }: { item: RowItem; note: string; aside?: string; first?: boolean }) {
+export function ItemRow({ item, who, note, aside, first }: { item: RowItem; who?: ReactNode; note: string; aside?: string; first?: boolean }) {
   return (
     <li>
       <Link className="r" href={`/staff/items/${item.id}`}>
         <Thumb item={item} first={first} />
         <span>
           <strong>{titleOf(item)}</strong>
+          {who && <span>{who}</span>}
           <span>
             <OneLine>{note}</OneLine>
           </span>

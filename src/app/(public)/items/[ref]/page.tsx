@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { arrive } from "@/components/arrive";
 import { MineShape } from "@/components/item-shape";
-import { getProfile, requireMember, type Profile } from "@/lib/auth";
+import { getProfile, type Profile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { ItemTop } from "./item-top";
 import { Mine, type OwnRequest } from "./mine";
@@ -10,15 +10,12 @@ import type { PublicItem } from "../../public-item";
 
 interface Props {
   params: Promise<{ ref: string }>;
-  searchParams: Promise<{ mine?: string | string[] }>;
 }
 
-export default async function ItemPage({ params, searchParams }: Props) {
-  const [{ ref }, { mine }] = await Promise.all([params, searchParams]);
+export default async function ItemPage({ params }: Props) {
+  const { ref } = await params;
   const [item, member] = await Promise.all([readItem(ref), getProfile("member")]);
   if (!item) notFound(); // the layout says it first
-  // Before anything is sent, so a visitor gets a real redirect.
-  if (mine === "1" && !member) await requireMember();
 
   return (
     <>

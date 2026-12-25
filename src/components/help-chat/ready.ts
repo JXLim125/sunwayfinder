@@ -9,7 +9,7 @@ export const READY = [
   },
   {
     question: "How do I get my item back?",
-    answer: `Open the item on the Home page and press “This is mine”. Then go to the ${SECURITY_OFFICE}. Bring your student card or another ID, and the reference number. Security asks about details that are not on the website, and then gives you the item.`,
+    answer: `Open the item on the Home page and press “This is mine”. You can do this without a login. Then go to the ${SECURITY_OFFICE}. Bring your student card or another ID, and the reference number. Security asks about details that are not on the website, and then gives you the item.`,
   },
   {
     question: "Where is the security office?",

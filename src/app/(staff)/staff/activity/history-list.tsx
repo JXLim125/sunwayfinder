@@ -80,7 +80,7 @@ export function undoDialogCopy(undo: HistoryUndo): UndoDialogCopy {
       const label = undo.answer === "ready" ? "“Keep it for this person”" : "“Not theirs”";
       return {
         title: `Undo ${label} on ${undo.refNo}?`,
-        body: `The request from ${undo.person} becomes open again, and the notice disappears.`,
+        body: `The request from ${undo.person} becomes open again${undo.phone ? ". If you phoned this person, phone again." : ", and the notice disappears."}`,
         button: "Undo",
         pendingLabel: "Saving…",
         needsReason: false,
@@ -142,6 +142,7 @@ export function undoRequest(undo: HistoryUndo, reason: string): Promise<ActionRe
       return undoClaimAction(data).then(goneMeanwhile);
     case "undo_answer":
       data.set("requestId", undo.requestId);
+      if (undo.phone) data.set("phone", undo.phone);
       return undoAnswerAction(data).then(goneMeanwhile);
     case "unmark_lost_found":
       data.set("reportId", undo.reportId);

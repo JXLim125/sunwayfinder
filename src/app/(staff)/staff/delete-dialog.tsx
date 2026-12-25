@@ -102,7 +102,7 @@ export function DeleteReasons({
         </label>
       ))}
       <p id={`${id}-other`} className="hint">
-        The student who reported it or asked for it sees this.
+        The student who reported it or asked for it sees this. A visitor does not.
       </p>
       {choice === "Other" && (
         <Field

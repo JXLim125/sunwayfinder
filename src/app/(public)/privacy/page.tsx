@@ -17,9 +17,11 @@ export default function PrivacyPage() {
         <li>Your account: ID, name and role.</li>
         <li>Your reports: what you typed, the place, the date and your photo. Hidden data in a photo, such as GPS, is removed.</li>
         <li>“This is mine”: your description of the item, and the answer of security.</li>
+        <li>“This is mine” without a login: also your name and phone number, stored with the claim.</li>
         <li>When an item is given back: name, ID number and, if the person agrees, a photo of the person with the item.</li>
         <li>What staff do with an item, with the time, their name and what it was before.</li>
         <li>How often you use the AI features each day, and wrong passwords with the network address. Both are only for the limits.</li>
+        <li>For “This is mine” without a login, also the network address. It is only for the limits. It is used for one day, and erased when a later visitor sends one.</li>
       </ul>
       <p>
         A photo you use in “Find my item” is not stored. The site uses cookies only to keep you logged in, and to log you out 12 hours after you last used it. There are no
@@ -37,7 +39,7 @@ export default function PrivacyPage() {
           <b>You:</b> your own reports and requests.
         </li>
         <li>
-          <b>Security and admin:</b> all reports, the descriptions of owners, cash amounts and original photos. Each time
+          <b>Security and admin:</b> all reports, the descriptions of owners, the names and phone numbers of visitors, cash amounts and original photos. Each time
           somebody opens an original photo of a found item, it is written down.
         </li>
       </ul>

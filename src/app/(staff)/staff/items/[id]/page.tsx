@@ -22,10 +22,11 @@ import { movePath, moveReason, rowsOrThrow, sortLocationsByLabel, type StaffLoca
 import { formatColours } from "../../job";
 import { DeletedPanel } from "../../deleted-panel";
 import { StaffPage } from "../../staff-page";
-import { loadShelfSnapshot, readKept } from "./data";
+import { loadShelfSnapshot, readKept, visitorOf, type RequestRow } from "./data";
 import { ItemActionsPanel } from "./item-actions-panel";
 import { ItemBack } from "./item-back";
 import { movedSinceReceive, needsCashReminder, photoStateOf } from "./item-rules";
+import type { Person } from "./logic";
 import type { RequestView } from "./request-list";
 
 export const dynamic = "force-dynamic";
@@ -52,13 +53,6 @@ interface CashRow {
   reason: string | null;
   recorded_by: string;
   recorded_at: string;
-}
-
-interface RequestRow {
-  id: string;
-  user_id: string;
-  proof: string;
-  created_at: string;
 }
 
 interface ClaimRow {
@@ -110,7 +104,7 @@ function readRelated(supabase: Awaited<ReturnType<typeof createClient>>, id: str
       .eq("item_id", id),
     supabase
       .from("owner_requests")
-      .select("id, user_id, proof, created_at, status")
+      .select("id, user_id, guest_name, guest_phone, proof, created_at, status")
       .eq("item_id", id)
       .in("status", ["open", "declined"])
       .order("created_at")
@@ -188,12 +182,13 @@ async function staffItemPage(
   const claim = rowsOrThrow<ClaimRow>(claimAnswer)[0] ?? null;
   const askedRows = rowsOrThrow<RequestRow & { status: string }>(requestAnswer);
   const requestRows = askedRows.filter((request) => request.status === "open");
+  const askerOf = (request: RequestRow) => request.user_id ?? request.guest_phone;
   const keptId = keptRow?.request?.user_id ?? keptRow?.report?.reporter_id;
   // "Not theirs" can be undone while the item is here, and only once for each person: the newest, if they did not ask again.
-  const asking = new Set([...requestRows.map((request) => request.user_id), keptRow?.request?.user_id]);
+  const asking = new Set([...requestRows, ...(keptRow?.request ? [keptRow.request] : [])].map(askerOf));
   const declinedRows =
     item.status === "stored"
-      ? [...new Map(askedRows.filter((r) => r.status === "declined" && !asking.has(r.user_id)).map((r) => [r.user_id, r])).values()]
+      ? [...new Map(askedRows.filter((r) => r.status === "declined" && !asking.has(askerOf(r))).map((r) => [askerOf(r), r])).values()]
       : [];
 
   const profileIds = new Set<string>([item.reporter_id]);
@@ -202,7 +197,7 @@ async function staffItemPage(
   for (const m of movements) profileIds.add(m.moved_by);
   for (const c of cashRecords) profileIds.add(c.recorded_by);
   if (claim) profileIds.add(claim.recorded_by);
-  for (const request of [...requestRows, ...declinedRows]) profileIds.add(request.user_id);
+  for (const request of [...requestRows, ...declinedRows]) if (request.user_id) profileIds.add(request.user_id);
   if (keptId) profileIds.add(keptId);
 
   // The page never has an address of the original: that comes from showOriginalAction. A copy that AI held back stays
@@ -237,13 +232,13 @@ async function staffItemPage(
         ? "Handed over"
         : "Not received yet";
 
-  const personOf = (userId: string) => {
-    const person = profileById.get(userId);
+  const personOf = (userId: string | null | undefined): Person => {
+    const person = userId ? profileById.get(userId) : undefined;
     return { name: person?.full_name ?? "Unknown", loginId: person?.login_id ?? "" };
   };
   const viewOf = (request: RequestRow): RequestView => ({
     id: request.id,
-    ...personOf(request.user_id),
+    ...(visitorOf(request) ?? personOf(request.user_id)),
     proof: request.proof,
     asked: formatDateTime(request.created_at),
   });
@@ -405,9 +400,9 @@ async function staffItemPage(
         hasClaimPhoto={Boolean(claim?.photo_path)}
         focusReceive={focusReceive}
         kept={
-          keptRow && keptId
+          keptRow
             ? {
-                ...personOf(keptId),
+                ...((keptRow.request && visitorOf(keptRow.request)) ?? personOf(keptId)),
                 request: keptRow.request && viewOf(keptRow.request),
                 report: keptRow.report && { id: keptRow.report.id, refNo: keptRow.report.ref_no },
               }

@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { arrive } from "@/components/arrive";
 import { Shape } from "@/components/shapes";
 import { TodoCounted } from "@/components/staff-frame";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { requireStaff } from "@/lib/auth";
@@ -24,7 +25,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: "To do | SunwayFinder" };
 }
 
-// So that the button of the first job is on the first screen of a phone.
+// Rows shown for jobs that have an "all" page ("30 days or more" and "90 days or more").
+// Claims are not cut because no other page lists them.
 const SHOWN = 3;
 
 const TODAY = new Intl.DateTimeFormat("en-GB", {
@@ -61,7 +63,7 @@ async function todoPage(reads: ReturnType<typeof readTodo>) {
   const todo = sortTodo(items, requests, now);
   const count = countTodo(todo);
   const [asked, reports, overdue, old] = await Promise.all([
-    withPhotos(todo.asked.slice(0, SHOWN).map(({ item }) => item)),
+    withPhotos(todo.asked.map(({ item }) => item)),
     buildPickItems(todo.reports, { locations: label }),
     withPhotos(todo.overdue.slice(0, SHOWN)),
     withPhotos(todo.old.slice(0, SHOWN)),
@@ -95,11 +97,19 @@ async function todoPage(reads: ReturnType<typeof readTodo>) {
         >
           {asked.map((item, i) => {
             const own = todo.asked[i].requests;
+            const [{ proof, guest_name, guest_phone }] = own;
             return (
               <ItemRow
                 key={item.id}
                 item={item}
-                note={`${own.length > 1 ? `${own.length} people: ` : ""}“${shortened(own[0].proof)}”`}
+                who={
+                  guest_phone && (
+                    <>
+                      {guest_name} <Badge>Visitor</Badge> {guest_phone}
+                    </>
+                  )
+                }
+                note={`${own.length > 1 ? `${own.length} people: ` : ""}“${shortened(proof)}”`}
                 first={first === "asked"}
               />
             );

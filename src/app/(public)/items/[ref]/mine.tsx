@@ -2,6 +2,7 @@
 
 import { unstable_rethrow, useSearchParams } from "next/navigation";
 import { useActionState, useEffect, useRef, useState, useTransition, type FormEvent, type MouseEvent } from "react";
+import Link from "@/components/link";
 import { OneLine } from "@/components/one-line";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -10,8 +11,19 @@ import { Field } from "@/components/ui/field";
 import { SECURITY_OFFICE } from "@/lib/places";
 import { forgetProofs, keepProof, readProof } from "@/lib/proof-draft";
 import { focusAndGlide, glide } from "../../glide";
-import { askForItem, cancelRequest } from "./actions";
-import { NO_PROOF, NOT_CANCELLED, NOT_SENT, proofProblem, START, type Answer } from "./answer";
+import { askAsVisitor, askForItem, cancelRequest } from "./actions";
+import {
+  nameProblem,
+  NO_NAME,
+  NO_PHONE,
+  NO_PROOF,
+  NOT_CANCELLED,
+  NOT_SENT,
+  phoneProblem,
+  proofProblem,
+  START,
+  type Answer,
+} from "./answer";
 
 export interface OwnRequest {
   id: string;
@@ -50,12 +62,15 @@ function useSend(send: (was: Answer, form: FormData) => Promise<Answer>, lost: s
 export function Mine({ refNo, userId, request }: { refNo: string; userId: string | null; request: OwnRequest | null }) {
   const path = `/items/${refNo}`;
   const open = useSearchParams().get("mine") === "1";
-  const ask = useSend(askForItem, NOT_SENT);
+  const visitor = userId === null;
+  const ask = useSend(visitor ? askAsVisitor : askForItem, NOT_SENT);
+  const drafts = userId ?? "visitor";
   const cancel = useSend(cancelRequest, NOT_CANCELLED);
   const [confirmCancel, setConfirmCancel] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const active = request && (request.status === "open" || request.status === "ready") ? request : null;
-  const form = userId !== null && open && !active;
+  const sent = visitor && ask.answer.sent;
+  const form = open && !active && !sent;
 
   // Not a new step in the history: Back goes to the list, also with the form open.
   const showForm = (yes: boolean) => window.history.replaceState(null, "", yes ? `${path}?mine=1` : path);
@@ -65,19 +80,25 @@ export function Mine({ refNo, userId, request }: { refNo: string; userId: string
     if (form) {
       const field = document.getElementById("mine-proof") as HTMLTextAreaElement;
       // What was typed before the login ended. My reports forgets it when the request is there.
-      field.value ||= readProof(userId, refNo);
-      field.focus({ preventScroll: true });
+      field.value ||= readProof(drafts, refNo);
+      (document.getElementById("mine-name") ?? field).focus({ preventScroll: true });
     }
     glide(box.current, "nearest");
-  }, [open, form, userId, refNo]);
+  }, [open, form, drafts, refNo]);
 
   // The button is off while it sends and loses the focus. The field, or what is new, takes it.
   const { answer, pending } = ask;
   useEffect(() => {
     if (pending) return;
-    if (answer.field || (answer.error && !onTouch())) focusAndGlide(document.getElementById("mine-proof"));
+    if (answer.sent) {
+      window.history.replaceState(null, "", path);
+      forgetProofs(refNo);
+      focusAndGlide(box.current);
+    } else if (answer.nameField) focusAndGlide(document.getElementById("mine-name"));
+    else if (answer.phoneField) focusAndGlide(document.getElementById("mine-phone"));
+    else if (answer.field || (answer.error && !onTouch())) focusAndGlide(document.getElementById("mine-proof"));
     else if (answer.error) focusAndGlide(box.current);
-  }, [answer, pending]);
+  }, [answer, pending, path, refNo]);
   const { cancelled, error: notCancelled } = cancel.answer;
   useEffect(() => {
     if (!cancelled && !notCancelled) return;
@@ -140,11 +161,47 @@ export function Mine({ refNo, userId, request }: { refNo: string; userId: string
             </form>
           </Dialog>
         </section>
+      ) : sent ? (
+        <section className="panel green" aria-labelledby="mine-title">
+          <h2 id="mine-title">Sent to security</h2>
+          <p>
+            <OneLine>{`Go to the ${SECURITY_OFFICE}. Bring your ID and say ${refNo}.`}</OneLine>
+          </p>
+          <p className="hint">Security compares your words with the item, and may phone you.</p>
+        </section>
       ) : form ? (
         <form {...ask.form} className="panel butter">
           <h2>This is mine</h2>
           {answer.error && <Alert variant="error">{answer.error}</Alert>}
           <input type="hidden" name="ref" value={refNo} />
+          {visitor && (
+            <>
+              <Field
+                id="mine-name"
+                name="name"
+                label="Your name"
+                autoComplete="name"
+                missing={NO_NAME}
+                error={answer.nameField}
+                defaultValue={answer.name}
+                onChange={(event) => event.target.setCustomValidity(nameProblem(event.target.value))}
+                required
+              />
+              <Field
+                id="mine-phone"
+                name="phone"
+                type="tel"
+                label="Phone number"
+                hint="Only security sees your name and phone number."
+                autoComplete="tel"
+                missing={NO_PHONE}
+                error={answer.phoneField}
+                defaultValue={answer.phone}
+                onChange={(event) => event.target.setCustomValidity(phoneProblem(event.target.value))}
+                required
+              />
+            </>
+          )}
           <Field
             as="textarea"
             id="mine-proof"
@@ -156,7 +213,7 @@ export function Mine({ refNo, userId, request }: { refNo: string; userId: string
             defaultValue={answer.proof}
             onChange={(event) => {
               event.target.setCustomValidity(proofProblem(event.target.value));
-              keepProof(userId, refNo, event.target.value);
+              keepProof(drafts, refNo, event.target.value);
             }}
             rows={4}
             required
@@ -176,6 +233,11 @@ export function Mine({ refNo, userId, request }: { refNo: string; userId: string
               Not mine
             </Button>
           </div>
+          {visitor && (
+            <p>
+              Student or lecturer? <Link href={`/login?next=${encodeURIComponent(`${path}?mine=1`)}`}>Log in instead</Link>
+            </p>
+          )}
         </form>
       ) : (
         <>
@@ -187,9 +249,9 @@ export function Mine({ refNo, userId, request }: { refNo: string; userId: string
             </Alert>
           )}
           <Button
-            href={userId ? `${path}?mine=1` : `/login?next=${encodeURIComponent(`${path}?mine=1`)}`}
+            href={`${path}?mine=1`}
             onClick={(event: MouseEvent) => {
-              if (!userId || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
               event.preventDefault();
               cancel.setAnswer(START);
               showForm(true);
@@ -197,9 +259,7 @@ export function Mine({ refNo, userId, request }: { refNo: string; userId: string
           >
             This is mine
           </Button>
-          <p className="hint">
-            {userId ? "You describe it, and security compares." : "You log in first. Then you describe it, and security compares."}
-          </p>
+          <p className="hint">{visitor ? "No login needed. You describe it, and security compares." : "You describe it, and security compares."}</p>
         </>
       )}
     </div>

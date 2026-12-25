@@ -16,6 +16,9 @@ All people, items and reports on it are sample data.
 - Ask for an item with "This is mine", and follow every report and request in My reports.
 - Ask the help chat how the site works.
 
+**Visitors without a login**
+- See and search the items, and ask for one with "This is mine": name, phone number and a description, which only security sees.
+
 **Security and admin**
 - Receive items, give them a place on the shelf or in a box, and give them back to the owner.
 - See the requests and the likely matches.
