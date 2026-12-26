@@ -78,7 +78,8 @@ export function FindForm({ today, userId }: { today: string; userId: string }) {
               error={failed?.photoError}
               required
               disabled={pending}
-              onChange={clear}
+              // Without a photo the matches stay: another search counts for the day.
+              onChange={(file) => (file || failed) && clear()}
             />
             <p className="hint mt-1.5">
               An AI service compares it.{" "}

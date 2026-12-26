@@ -22,6 +22,9 @@ export function ClaimForm({
   onCancel: () => void;
 }) {
   const [noPhoto, setNoPhoto] = useState(false);
+  // Kept for "Take a photo after all". Without their fields they are not posted.
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [consent, setConsent] = useState(false);
 
   useEffect(() => {
     focusAndGlide(document.getElementById("field-name"));
@@ -77,11 +80,15 @@ export function ClaimForm({
               label="Photo of the person with the item"
               capture="environment"
               required
+              initialFile={photo}
+              onChange={setPhoto}
             />
             <Field
               as="checkbox"
               label="The person agrees that this photo is stored as proof."
               name="consent"
+              checked={consent}
+              onChange={(event) => setConsent(event.target.checked)}
               required
               missing="Ask the person, then tick this box."
             />

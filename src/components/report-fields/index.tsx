@@ -20,6 +20,7 @@
  *              editReport(formData, await createClient(), { kind, id }) of ./server
  * children     your own fields, before the button: ({ category, itemName, errors }) => …
  *              Give a field of your own the id `report-<name>`, and it gets the focus when errors[<name>] is set.
+ * onFill, onUndo   with fields of your own: note their values in the one, and put these back in the other
  */
 
 import {
@@ -108,6 +109,10 @@ export interface ReportFormProps<Saved extends { ok: true }> {
   draft?: ReportDraft | null;
   /** Every change of what the form holds: typed, picked, or filled in by the AI. */
   onDraftChange?: (draft: ReportDraft) => void;
+  /** The AI answer is about to be put in. */
+  onFill?: () => void;
+  /** The person took the last fill back. */
+  onUndo?: () => void;
   children?: (form: { category: Category | ""; itemName: string; errors: ReportFieldErrors }) => ReactNode;
 }
 
@@ -130,6 +135,8 @@ export function ReportForm<Saved extends { ok: true }>({
   edit,
   draft,
   onDraftChange,
+  onFill,
+  onUndo,
   children,
 }: ReportFormProps<Saved>) {
   const formRef = useRef<HTMLFormElement>(null);
@@ -165,9 +172,11 @@ export function ReportForm<Saved extends { ok: true }>({
   const online = useSyncExternalStore(watchConnection, () => navigator.onLine, () => true);
 
   const [aiError, setAiError] = useState<string | null>(null);
-  const [filledFrom, setFilledFrom] = useState<string | null>(null);
+  /** The last fill: what it was read from, and the form right before it, for Undo. */
+  const [filled, setFilled] = useState<{ from: string; values: ReportValues; noDay: boolean; colourTyped: string } | null>(null);
   const [aiNotes, setAiNotes] = useState<string[]>([]);
   const [noDay, setNoDay] = useState(false);
+  const [undone, setUndone] = useState(false);
   const [aiPending, startAiTransition] = useTransition();
 
   const [formError, setFormError] = useState<string | null>(null);
@@ -206,19 +215,39 @@ export function ReportForm<Saved extends { ok: true }>({
   // field that the AI fills makes it again without the message, and a removed message is not read out.
   const [fillRounds, setFillRounds] = useState<Partial<Record<keyof ReportValues, number>>>({});
 
-  function applyDraft(read: FormDraft) {
-    const next = filledByAi(read, held.current.values);
-    const guessed = !read.date_given && !held.current.values.dateChosen;
+  function refill(next: Partial<ReportValues>) {
     set(next);
     setFillRounds((now) => ({
       ...now,
       ...Object.fromEntries(Object.keys(next).map((name) => [name, (now[name as keyof ReportValues] ?? 0) + 1])),
     }));
+  }
+
+  function applyDraft(read: FormDraft) {
+    const { values: before, colourTyped } = held.current;
+    const guessed = !read.date_given && !before.dateChosen;
+    setFilled({ from: source, values: before, noDay: noDay && !before.dateChosen, colourTyped });
+    onFill?.();
+    refill(filledByAi(read, before));
     setNoDay(guessed);
     setAiNotes([
       ...(read.more_than_one_item ? ["You described more than one item. Send one report for each."] : []),
       ...(guessed ? [NO_DAY] : []),
     ]);
+  }
+
+  /** All that was typed after the fill goes too. The sentence and the photo stay. */
+  function undoFill(before: NonNullable<typeof filled>) {
+    hold({ colourTyped: before.colourTyped });
+    refill({ ...before.values, sentence: held.current.values.sentence });
+    onUndo?.();
+    setNoDay(before.noDay);
+    setAiNotes([]);
+    setFilled(null);
+    setFieldErrors({});
+    setFormError(null);
+    setUndone(true);
+    document.getElementById("report-ai-notices")?.focus({ preventScroll: true }); // the button goes
   }
 
   function triggerAiFill() {
@@ -229,7 +258,8 @@ export function ReportForm<Saved extends { ok: true }>({
     formData.set("kind", onlyKind ?? (values.kindChosen ? values.kind : ""));
     setAiError(null);
     setAiNotes([]);
-    setFilledFrom(null);
+    setFilled(null);
+    setUndone(false);
 
     startAiTransition(async () => {
       let result: FillResult;
@@ -252,7 +282,6 @@ export function ReportForm<Saved extends { ok: true }>({
 
       applyDraft(result.draft);
       setFormError(null);
-      setFilledFrom(source);
       const known = onlyKind || held.current.values.kindChosen || result.draft.kind;
       setFieldErrors(known ? {} : { kind: "Choose whether you lost or found the item." });
       setFocusTarget({ id: known ? "report-ai-notices" : "report-kind" });
@@ -475,10 +504,16 @@ export function ReportForm<Saved extends { ok: true }>({
 
       {/* The space above comes from the panel before it. */}
       <Card as="section" className="mt-0">
+        <p role="status" className="sr">
+          {undone ? "Undone. The form is as it was before the fill." : ""}
+        </p>
         <div id="report-ai-notices" tabIndex={-1} className="rf-notes rf-card-notes outline-none">
-          {filledFrom && (
+          {filled && (
             <Alert variant="success">
-              <p>Form filled from your {filledFrom}. Please check every field before submitting.</p>
+              <p>Form filled from your {filled.from}. Please check every field before submitting.</p>
+              <Button variant="secondary" size="sm" onClick={() => undoFill(filled)}>
+                Undo
+              </Button>
             </Alert>
           )}
           {aiNotes.map((note) => (
@@ -595,17 +630,23 @@ export function ReportForm<Saved extends { ok: true }>({
               onProblem={setPhotoProblem}
               onBusy={setPhotoBusy}
             />
+            {photoThere && (
+              <p role="status" className="hint mt-1.5 empty:mt-0">
+                {photo && "When you save, the old photo is erased."}
+              </p>
+            )}
           </div>
 
           <div>
             <ColourPicker
+              key={`colours-${fillRounds.colours ?? 0}`}
               id="report-colours"
               value={colours}
               onChange={(next) => {
                 set({ colours: next });
                 clearFieldError("colours");
               }}
-              defaultTyped={draft?.colourTyped}
+              defaultTyped={held.current.colourTyped}
               onTyped={(colourTyped) => hold({ colourTyped })}
               max={MAX_COLOURS}
               error={fieldErrors.colours}

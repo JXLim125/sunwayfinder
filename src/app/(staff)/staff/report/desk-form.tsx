@@ -15,6 +15,9 @@ import type { ShelfSnapshot } from "../items/[id]/logic";
 import { fillAtDeskAction, handInAction } from "./actions";
 import type { HandedIn } from "./logic";
 
+/** The fields of "Receive it" at the start. An empty slot or box is the first one of its list. */
+const EMPTY = { cash: "", slot: "", box: "", swap: false };
+
 /** The report and the receive step in one form. */
 export function DeskForm({
   today,
@@ -26,7 +29,23 @@ export function DeskForm({
   boxes: Array<{ id: number; label: string }>;
 }) {
   const router = useRouter();
+  const { freeSlots, oldestItem } = shelf;
+  const shelfKey = freeSlots.map((slot) => slot.id).join() || (oldestItem?.ref_no ?? "");
+  const start = { shelfKey, now: EMPTY, before: EMPTY, undone: 0 };
   const [saved, setSaved] = useState<HandedIn | null>(null);
+  /** Kept here, with the values from right before the last fill: Undo puts these back, also when a field was gone. */
+  const [receive, setReceive] = useState(start);
+  const set = (patch: Partial<typeof EMPTY>) => setReceive((r) => ({ ...r, now: { ...r.now, ...patch } }));
+  // Another shelf: what was chosen for the old one does not count, also not for Undo.
+  if (receive.shelfKey !== shelfKey) {
+    setReceive({
+      ...receive,
+      shelfKey,
+      now: { ...EMPTY, cash: receive.now.cash },
+      before: { ...EMPTY, cash: receive.before.cash },
+    });
+  }
+  const { cash, slot, box, swap } = receive.now;
   const doneRef = useRef<HTMLElement>(null);
   useEffect(() => {
     if (saved) focusAndGlide(doneRef.current, "start");
@@ -51,6 +70,7 @@ export function DeskForm({
             <Button
               onClick={() => {
                 setSaved(null);
+                setReceive(start);
                 router.refresh(); // the next free slot
               }}
             >
@@ -65,7 +85,6 @@ export function DeskForm({
     );
   }
 
-  const { freeSlots, oldestItem } = shelf;
   return (
     <ReportForm
       today={today}
@@ -74,11 +93,14 @@ export function DeskForm({
       fill={fillAtDeskAction}
       submit={handInAction}
       onSaved={setSaved}
+      onFill={() => setReceive((r) => ({ ...r, before: r.now }))}
+      onUndo={() => setReceive((r) => ({ ...r, now: r.before, undone: r.undone + 1 }))}
     >
       {({ category, itemName, errors }) => {
         const mustCount = needsCash({ category, isCash: category === "other" && looksLikeMoney(itemName) });
         return (
-          <div className="desk">
+          // A new key after Undo: a message about a value that is gone goes too.
+          <div key={receive.undone} className="desk">
             <h2>Receive it</h2>
             <div className="two">
               {mustCount && (
@@ -87,6 +109,8 @@ export function DeskForm({
                   label="Cash counted (RM)"
                   hint="Type 0 if there is none."
                   name="cash"
+                  value={cash}
+                  onChange={(next) => set({ cash: next })}
                   decimals={2}
                   min={0}
                   max={99999999.99}
@@ -98,11 +122,13 @@ export function DeskForm({
               )}
               {freeSlots.length > 0 ? (
                 <Select
-                  key={freeSlots.map((slot) => slot.id).join()}
+                  key={shelfKey}
                   id="report-slot"
                   label="Shelf slot"
                   name="slot"
-                  options={freeSlots.map((slot) => ({ value: String(slot.id), label: slot.label }))}
+                  value={slot}
+                  onChange={(next) => set({ slot: next })}
+                  options={freeSlots.map(({ id, label }) => ({ value: String(id), label }))}
                   error={errors.slot}
                 />
               ) : (
@@ -112,7 +138,9 @@ export function DeskForm({
                     name="evictToBox"
                     required
                     missing="There is no box. Ask an admin."
-                    options={boxes.map((box) => ({ value: String(box.id), label: box.label }))}
+                    value={box}
+                    onChange={(next) => set({ box: next })}
+                    options={boxes.map(({ id, label }) => ({ value: String(id), label }))}
                   />
                 )
               )}
@@ -124,6 +152,8 @@ export function DeskForm({
                   <Field
                     as="checkbox"
                     name="swap"
+                    checked={swap}
+                    onChange={(e) => set({ swap: e.target.checked })}
                     required
                     missing="Tick this box to go on."
                     label={`Move ${oldestItem.ref_no} (${oldestItem.title}) to the box, and put this item in slot ${oldestItem.slot_label}.`}
