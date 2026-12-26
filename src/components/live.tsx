@@ -7,6 +7,11 @@ import { consumeStaleHref, forgetPrefetches, isStaticFormPath } from "./link";
 import { NOTICES_READ } from "./nav-menu";
 
 const POLL_MS = 5_000;
+/** After so long without a touch, a key, a mouse move, a click or a scroll the page asks only every SLOW_MS. */
+const QUIET_AFTER_MS = 5 * 60_000;
+const SLOW_MS = 30_000;
+/** Not "mousemove": the pointer events are for a mouse, a finger and a pen. */
+const TOUCHES = ["pointermove", "pointerdown", "keydown", "click", "scroll"];
 const MAX_BACKOFF_MS = 60_000;
 const GIVE_UP_MS = 30_000;
 /** Keeps the page-rendering Vercel Function awake (separate from /api/live). Rare, zero page DB queries, not counted as use. */
@@ -71,6 +76,10 @@ export function createLivePoller(options: LivePollerOptions) {
   let lastAwakeAt = 0;
   let controller: AbortController | null = null;
   let delay = POLL_MS;
+  /** When somebody last touched the page. */
+  let touchedAt = 0;
+  /** The next question waits only because nobody touches the page, not after an error. */
+  let slow = false;
   /** When this page was opened. The first one: when the browser started to load it, which is 0. */
   let openedAt = 0;
   /** Still on the document's first page, before any client-side page change. */
@@ -109,7 +118,9 @@ export function createLivePoller(options: LivePollerOptions) {
   /** `spent`: the time since the last question. */
   function schedule(spent: number) {
     clearTimeout(timer);
-    if (mayAsk()) timer = setTimeout(() => void poll(), Math.max(0, delay - spent));
+    const quiet = performance.now() - touchedAt >= QUIET_AFTER_MS;
+    slow = quiet && delay === POLL_MS;
+    if (mayAsk()) timer = setTimeout(() => void poll(), Math.max(0, (quiet ? Math.max(delay, SLOW_MS) : delay) - spent));
   }
 
   /** The page is loaded again now, or when nobody is busy with it any more. */
@@ -124,6 +135,7 @@ export function createLivePoller(options: LivePollerOptions) {
   async function poll() {
     if (!mayAsk() || controller) return;
     clearTimeout(timer);
+    slow = false;
     const mine = new AbortController();
     controller = mine;
     const giveUp = setTimeout(() => mine.abort(), GIVE_UP_MS);
@@ -173,7 +185,7 @@ export function createLivePoller(options: LivePollerOptions) {
   return {
     start() {
       active = true;
-      lastAwakeAt = performance.now();
+      lastAwakeAt = touchedAt = performance.now();
       scheduleAwake();
       open();
     },
@@ -187,7 +199,7 @@ export function createLivePoller(options: LivePollerOptions) {
       path = nextPath;
       search = nextSearch;
       initial = false;
-      openedAt = performance.now();
+      openedAt = touchedAt = performance.now();
       if (active) open();
     },
     setMember(next: boolean) {
@@ -200,8 +212,14 @@ export function createLivePoller(options: LivePollerOptions) {
     },
     /** The tab is visible again, has the focus, or the network is back. */
     wake() {
+      touchedAt = performance.now();
       scheduleAwake();
       void poll();
+    },
+    /** Runs on each mouse move, so it only notes the time, and asks at once when the page was slow. */
+    touch() {
+      touchedAt = performance.now();
+      if (slow) void poll();
     },
     /** The number is another one now, so an answer that is on the way is too old. */
     onNoticesRead() {
@@ -281,6 +299,8 @@ export function Live({ member, onUnread }: { member: boolean; onUnread: (count: 
     for (const [where, type] of [[document, "visibilitychange"], [window, "focus"], [window, "online"]] as const) {
       where.addEventListener(type, live.wake, { signal });
     }
+    // "capture", because the scroll of a box inside the page does not reach the document otherwise.
+    for (const type of TOUCHES) document.addEventListener(type, live.touch, { signal, passive: true, capture: true });
     // One moment later, when the focus has moved or the dialog has closed.
     const flush = () => setTimeout(live.flushPending, 0);
     for (const type of ["focusout", "click", "keydown"]) document.addEventListener(type, flush, { signal });

@@ -13,7 +13,11 @@ export interface Answer {
   phone?: string;
   /** The claim of a visitor is with security. */
   sent?: boolean;
+  /** Its id, the secret that cancels it. */
+  id?: string;
   cancelled?: boolean;
+  /** The visitor's request cannot be cancelled any more. */
+  over?: boolean;
 }
 
 export const START: Answer = {};

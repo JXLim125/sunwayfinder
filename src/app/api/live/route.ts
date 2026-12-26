@@ -45,8 +45,9 @@ function newSince(age: string | null, rows: Row[]): boolean {
 }
 
 /**
- * For src/components/live.tsx, which asks every 5 seconds: `stamp` is another one when the page at `path` would show
- * something else, and `unread` is the number at "My reports". Nothing in it says what the page shows or who asks.
+ * For src/components/live.tsx, which asks every 5 seconds, or every 30 when nobody touches the page: `stamp` is another
+ * one when the page at `path` would show something else, and `unread` is the number at "My reports". Nothing in it says
+ * what the page shows or who asks.
  */
 export async function GET(request: Request): Promise<Response> {
   const asked = new URL(request.url).searchParams;

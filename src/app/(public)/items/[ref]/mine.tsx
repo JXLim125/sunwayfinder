@@ -5,13 +5,14 @@ import { useActionState, useEffect, useRef, useState, useSyncExternalStore, useT
 import Link from "@/components/link";
 import { OneLine } from "@/components/one-line";
 import { Alert } from "@/components/ui/alert";
+import { isUuid } from "@/app/(member)/member-helpers";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { SECURITY_OFFICE } from "@/lib/places";
-import { forgetProofs, keepProof, readProof, rememberAsked, wasAsked } from "@/lib/proof-draft";
+import { askedId, forgetAsked, forgetProofs, keepProof, readProof, rememberAsked } from "@/lib/proof-draft";
 import { calmClose, focusAndGlide, glide } from "../../glide";
-import { askAsVisitor, askForItem, cancelRequest } from "./actions";
+import { askAsVisitor, askForItem, cancelAsVisitor, cancelRequest } from "./actions";
 import {
   nameProblem,
   NO_NAME,
@@ -39,11 +40,15 @@ function onStorage(changed: () => void) {
 
 const onTouch = () => typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
 
-/** A form that also works before JavaScript is there, and keeps its text when the network is gone. */
+/**
+ * A form that also works before JavaScript is there, and keeps its text when the network is gone. `done`: what the browser
+ * remembers or forgets when the form closes.
+ */
 function useSend(
   send: (was: Answer, form: FormData) => Promise<Answer>,
   lost: string,
   box: RefObject<HTMLDivElement | null>,
+  done: (result: Answer) => void,
 ) {
   const [first, action] = useActionState(send, START);
   const [answer, setAnswer] = useState(first);
@@ -53,11 +58,16 @@ function useSend(
     if (pending || !event.currentTarget.checkValidity()) return;
     if (onTouch()) (document.activeElement as HTMLElement | null)?.blur();
     const form = new FormData(event.currentTarget);
+    form.set("script", "1");
     start(async () => {
       try {
         const result = await send(START, form);
-        if (result.sent || result.cancelled) calmClose(() => setAnswer(result), box.current);
-        else setAnswer(result);
+        if (result.sent || result.cancelled || result.over) {
+          calmClose(() => {
+            done(result);
+            setAnswer(result);
+          }, box.current);
+        } else setAnswer(result);
       } catch (cause) {
         unstable_rethrow(cause); // the way to My reports, or to the login
         setAnswer({ error: lost });
@@ -76,16 +86,22 @@ export function Mine({ refNo, userId, request }: { refNo: string; userId: string
   const open = useSearchParams().get("mine") === "1";
   const visitor = userId === null;
   const box = useRef<HTMLDivElement>(null);
-  const ask = useSend(visitor ? askAsVisitor : askForItem, NOT_SENT, box);
+  const asked = useSyncExternalStore(onStorage, () => (visitor ? askedId(refNo) : null), () => null);
+  const ask = useSend(visitor ? askAsVisitor : askForItem, NOT_SENT, box, ({ id }) => {
+    if (id) rememberAsked(refNo, id);
+  });
   const drafts = userId ?? "visitor";
-  const cancel = useSend(cancelRequest, NOT_CANCELLED, box);
   const [confirmCancel, setConfirmCancel] = useState(false);
-  const { cancelled, error: notCancelled } = cancel.answer;
+  const cancel = useSend(visitor ? cancelAsVisitor : cancelRequest, NOT_CANCELLED, box, () => {
+    setConfirmCancel(false);
+    if (asked) forgetAsked(refNo, asked);
+  });
+  const { cancelled, over, error: notCancelled } = cancel.answer;
   const active = request && !cancelled && (request.status === "open" || request.status === "ready") ? request : null;
-  const justSent = visitor && ask.answer.sent;
-  const asked = useSyncExternalStore(onStorage, () => visitor && wasAsked(refNo), () => false);
-  const sent = justSent || asked;
-  const form = open && !active && !sent;
+  // With an id the memory of the browser decides: another tab may have cancelled it.
+  const sent = asked || (visitor && ask.answer.sent && !ask.answer.id);
+  const cancelId = active ? active.id : asked !== null && isUuid(asked) && asked;
+  const form = open && !active && !sent && !cancelled && !over;
 
   // Not a new step in the history: Back goes to the list, also with the form open.
   const showForm = (yes: boolean) => window.history.replaceState(null, "", yes ? `${path}?mine=1` : path);
@@ -108,7 +124,7 @@ export function Mine({ refNo, userId, request }: { refNo: string; userId: string
     if (answer.sent) {
       window.history.replaceState(null, "", path);
       forgetProofs(refNo);
-      rememberAsked(refNo);
+      if (!answer.id) rememberAsked(refNo);
     } else if (answer.nameField) focusAndGlide(document.getElementById("mine-name"));
     else if (answer.phoneField) focusAndGlide(document.getElementById("mine-phone"));
     else if (answer.field) focusAndGlide(document.getElementById("mine-proof"));
@@ -118,13 +134,56 @@ export function Mine({ refNo, userId, request }: { refNo: string; userId: string
     }
   }, [answer, pending, path, refNo]);
   useEffect(() => {
-    if (cancelled) {
+    if (cancelled || over) {
       window.history.replaceState(null, "", path);
       forgetProofs(refNo);
     } else if (notCancelled) {
       focusAndGlide(box.current);
     }
-  }, [cancelled, notCancelled, path, refNo]);
+  }, [cancelled, over, notCancelled, path, refNo]);
+
+  const undo = cancelId && (
+    <>
+      <div className="mine-undo">
+        <span>Pressed by mistake?</span>
+        <Button
+          variant="plain"
+          pending={cancel.pending}
+          pendingLabel="Cancelling…"
+          onClick={() => {
+            cancel.setAnswer(START);
+            setConfirmCancel(true);
+          }}
+        >
+          Cancel
+        </Button>
+      </div>
+      <Dialog
+        open={confirmCancel}
+        onClose={() => {
+          if (!cancel.pending) setConfirmCancel(false);
+        }}
+        title={`Cancel request for ${refNo}?`}
+      >
+        <p>
+          {visitor
+            ? "Security will not compare your description and will not keep this item for you."
+            : "Your description will be lost and security will not keep this item for you."}
+        </p>
+        {notCancelled && <Alert variant="error" className="mt-4">{notCancelled}</Alert>}
+        <form {...cancel.form} className="row end mt-5">
+          <input type="hidden" name="ref" value={refNo} />
+          <input type="hidden" name="id" value={cancelId} />
+          <Button variant="secondary" onClick={() => setConfirmCancel(false)} disabled={cancel.pending}>
+            Keep it
+          </Button>
+          <Button type="submit" variant="danger" pending={cancel.pending} pendingLabel="Cancelling…">
+            Cancel request
+          </Button>
+        </form>
+      </Dialog>
+    </>
+  );
 
   return (
     <div ref={box} tabIndex={-1} className="mine-box">
@@ -143,48 +202,16 @@ export function Mine({ refNo, userId, request }: { refNo: string; userId: string
             {active.proof}
           </p>
           <Button href={`/my-reports#asked-${refNo}`}>See my reports</Button>
-          <div className="mine-undo">
-            <span>Pressed by mistake?</span>
-            <Button
-              variant="plain"
-              pending={cancel.pending}
-              pendingLabel="Cancelling…"
-              onClick={() => {
-                cancel.setAnswer(START);
-                setConfirmCancel(true);
-              }}
-            >
-              Cancel
-            </Button>
-          </div>
-          <Dialog
-            open={confirmCancel && !cancelled}
-            onClose={() => {
-              if (!cancel.pending) setConfirmCancel(false);
-            }}
-            title={`Cancel request for ${refNo}?`}
-          >
-            <p>Your description will be lost and security will not keep this item for you.</p>
-            {notCancelled && <Alert variant="error" className="mt-4">{notCancelled}</Alert>}
-            <form {...cancel.form} className="row end mt-5">
-              <input type="hidden" name="ref" value={refNo} />
-              <input type="hidden" name="id" value={active.id} />
-              <Button variant="secondary" onClick={() => setConfirmCancel(false)} disabled={cancel.pending}>
-                Keep it
-              </Button>
-              <Button type="submit" variant="danger" pending={cancel.pending} pendingLabel="Cancelling…">
-                Cancel request
-              </Button>
-            </form>
-          </Dialog>
+          {undo}
         </section>
       ) : sent ? (
         <section className="panel green" aria-labelledby="mine-title">
-          <h2 id="mine-title">{justSent ? "Sent to security" : "You asked for this item"}</h2>
+          <h2 id="mine-title">{ask.answer.sent ? "Sent to security" : "You asked for this item"}</h2>
           <p>
             <OneLine>{`Go to the ${SECURITY_OFFICE}. Bring your ID and say ${refNo}.`}</OneLine>
           </p>
           <p className="hint">Security compares your words with the item, and may phone you.</p>
+          {undo}
         </section>
       ) : form ? (
         <form {...ask.form} className="panel butter">
@@ -261,6 +288,7 @@ export function Mine({ refNo, userId, request }: { refNo: string; userId: string
       ) : (
         <>
           {cancelled && <Alert variant="success">Cancelled. Security does not keep this item for you.</Alert>}
+          {over && <Alert>{notCancelled}</Alert>}
           {request?.status === "declined" && !cancelled && (
             <Alert>
               Your last description did not match this item. Is it still yours? Ask again with more details, or go to the{" "}

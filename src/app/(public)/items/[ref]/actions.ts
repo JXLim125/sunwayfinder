@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { isUuid } from "@/app/(member)/member-helpers";
 import { requireMember } from "@/lib/auth";
 import { SECURITY_OFFICE } from "@/lib/places";
 import { adminClient } from "@/lib/supabase/admin";
@@ -42,6 +43,9 @@ const VISITOR_ERRORS: Record<string, Answer> = {
   too_many_open: { error: `This phone number already asked for 3 items. Go to the ${SECURITY_OFFICE} to ask for this one.` },
   too_many_today: { error: `Too many people asked from this network today. Try again tomorrow, or go to the ${SECURITY_OFFICE}.` },
 };
+
+const OVER = "This request was already answered or cancelled.";
+const isOver = (code?: string) => code === "request_closed" || code === "request_not_found";
 
 const text = (form: FormData, name: string) => {
   const value = form.get(name);
@@ -90,7 +94,7 @@ export async function askAsVisitor(_: Answer, form: FormData): Promise<Answer> {
   try {
     const item = await readItem(text(form, "ref"));
     if (!item) return { error: GONE, ...typed };
-    const { error } = await adminClient().rpc("ask_for_item_as_visitor", {
+    const { data, error } = await adminClient().rpc("ask_for_item_as_visitor", {
       item: item.id,
       name: typed.name.trim(),
       phone: cleanPhone(typed.phone),
@@ -98,20 +102,34 @@ export async function askAsVisitor(_: Answer, form: FormData): Promise<Answer> {
       address: await networkAddress(),
     });
     if (error) return { ...(VISITOR_ERRORS[error.message] ?? { error: NOT_SENT }), ...typed };
+    // Before JavaScript is there the answer is a page, and the id must not stand in its HTML.
+    return text(form, "script") ? { sent: true, id: data } : { sent: true };
   } catch {
     return { error: NOT_SENT, ...typed };
   }
-  return { sent: true };
 }
 
 export async function cancelRequest(_: Answer, form: FormData): Promise<Answer> {
   await requireMember();
   try {
     const { error } = await (await createClient()).rpc("cancel_request", { id: text(form, "id") });
-    const over = error?.message === "request_closed" || error?.message === "request_not_found";
+    const over = isOver(error?.message);
     if (error && !over) return { error: NOT_CANCELLED };
     refresh(text(form, "ref"));
-    return over ? { error: "This request was already answered or cancelled." } : { cancelled: true };
+    return over ? { error: OVER } : { cancelled: true };
+  } catch {
+    return { error: NOT_CANCELLED };
+  }
+}
+
+/** For anybody without a login: the id is the proof. A wrong, unknown or foreign one gets the same answer as an old one. */
+export async function cancelAsVisitor(_: Answer, form: FormData): Promise<Answer> {
+  const id = text(form, "id");
+  if (!isUuid(id)) return { over: true, error: OVER };
+  try {
+    const { error } = await adminClient().rpc("cancel_visitor_request", { id });
+    if (!error) return { cancelled: true };
+    return isOver(error.message) ? { over: true, error: OVER } : { error: NOT_CANCELLED };
   } catch {
     return { error: NOT_CANCELLED };
   }

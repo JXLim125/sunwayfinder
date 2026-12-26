@@ -23,10 +23,10 @@ export default function PrivacyPage() {
         <li>When an item is given back: name, ID number and, if the person agrees, a photo of the person with the item.</li>
         <li>What staff do with an item, with the time, their name and what it was before.</li>
         <li>How often you use the AI features each day, and wrong passwords with the network address. Both are only for the limits.</li>
-        <li>For “This is mine” without a login, also the network address. It is only for the limits. It is used for one day, and erased when a later visitor sends one.</li>
+        <li>For “This is mine” without a login, also the network address. It is only for the limits. It is used for one day, and erased when a later visitor sends one. For the public photos, too, the network address is counted for one minute, only for a limit, and not stored.</li>
       </ul>
       <p>
-        A photo you use in “Find my item” is not stored. The site uses cookies only to keep you logged in, and to log you out 12 hours after you last used it. After “This is mine” without a login, your browser remembers the reference number of the item, so that its page can show it again. There are no
+        A photo you use in “Find my item” is not stored. The site uses cookies only to keep you logged in, and to log you out 12 hours after you last used it. After “This is mine” without a login, your browser remembers the reference number of the item, so that its page can show it again. It also keeps a secret number, so that you can cancel the request on this device. There are no
         advertisements and no tracking.
       </p>
 

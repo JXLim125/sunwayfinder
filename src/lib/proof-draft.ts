@@ -28,9 +28,27 @@ export function forgetProofs(refNo?: string) {
   }, undefined);
 }
 
-// A visitor has no My reports, so this browser remembers which items were asked for. Only the reference number: whoever
-// uses the same device sees no name, phone number or description.
+// A visitor has no My reports, so this browser remembers which items were asked for: the reference number with the id of
+// the request, the secret that cancels it, or "1" without one. Whoever uses the same device sees no name, phone number or
+// description.
 const ASKED = "mine-asked:";
+/** What the storage did not take, until the page is closed. */
+const unsaved = new Map<string, string>();
 
-export const wasAsked = (refNo: string) => quietly(() => localStorage.getItem(ASKED + refNo) !== null, false);
-export const rememberAsked = (refNo: string) => quietly(() => localStorage.setItem(ASKED + refNo, "1"), undefined);
+export const askedId = (refNo: string) =>
+  quietly(() => localStorage.getItem(ASKED + refNo), null) ?? unsaved.get(refNo) ?? null;
+
+export function rememberAsked(refNo: string, id = "1") {
+  unsaved.set(refNo, id);
+  quietly(() => {
+    localStorage.setItem(ASKED + refNo, id);
+    unsaved.delete(refNo);
+  }, undefined);
+}
+
+/** Only this request: another tab may have sent a new one. */
+export function forgetAsked(refNo: string, id: string) {
+  if (askedId(refNo) !== id) return;
+  unsaved.delete(refNo);
+  quietly(() => localStorage.removeItem(ASKED + refNo), undefined);
+}
