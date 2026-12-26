@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
 import { GreyList } from "@/app/(public)/(home)/grey-list";
 import { Hero } from "@/app/(public)/(home)/hero";
+import { loginReason, type LoginReason } from "@/app/login/login-reason";
 import { CategoryNav } from "./category-nav";
 import { ItemShape } from "./item-shape";
-import { FindHead, LoginCardFrame, MyReportsHead, ReportBack, ReportHead, ReportsBack } from "./page-heads";
+import { FindHead, ItemsBack, LoginCardFrame, MyReportsHead, ReportBack, ReportHead, ReportsBack } from "./page-heads";
 import { Skeleton } from "./ui/skeleton";
 
 // The grey shape of every page: what does not come from the database stands there already, the rest is grey and has
@@ -33,7 +34,7 @@ function shapeOf(path: string, pressed: Element | null): ReactNode {
   if (/^\/my-reports\/[^/]+\/edit$/.test(path)) return <EditReport refNo={path.split("/")[2]} />;
   if (path.startsWith("/my-reports/")) return <OneReport />;
   if (path.startsWith("/items/")) return <ItemShape pressed={pressed} />;
-  if (path === "/login") return <LoginShape title="Log in" />;
+  if (path === "/login") return <LoginShape title="Log in" why={loginReason(new URLSearchParams(location.search).get("next"))} />;
   return null;
 }
 
@@ -68,6 +69,7 @@ function Home() {
 function Privacy() {
   return (
     <div className="wrap mid privacy">
+      <ItemsBack />
       <h1>Privacy</h1>
       {[2, 5, 4].map((count) => (
         <Lines key={count} count={count} />
@@ -137,9 +139,9 @@ function EditReport({ refNo }: { refNo: string }) {
   );
 }
 
-export function LoginShape({ title }: { title: string }) {
+export function LoginShape({ title, why }: { title: string; why?: LoginReason | null }) {
   return (
-    <LoginCardFrame title={title}>
+    <LoginCardFrame title={title} why={why}>
       <Block height="5.5rem" />
       <Block height="4.5rem" className="mt-5" />
       <Block height="48px" className="mt-5" />

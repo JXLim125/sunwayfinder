@@ -7,13 +7,13 @@ import { FindForm } from "./find-form";
 export const metadata: Metadata = { title: "Find my item | SunwayFinder" };
 
 export default async function FindPage() {
-  await requireMember();
+  const { id } = await requireMember();
 
   return (
     <div className="wrap mid">
       <FindHead />
       <div className="arrive">
-        <FindForm today={todayInKualaLumpur()} />
+        <FindForm today={todayInKualaLumpur()} userId={id} />
       </div>
     </div>
   );

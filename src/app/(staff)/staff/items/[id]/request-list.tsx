@@ -15,7 +15,7 @@ export function PersonId({ person: { loginId, phone } }: { person: Person }) {
   if (!phone) return <span className="mut">{loginId}</span>;
   return (
     <>
-      <Badge>Visitor</Badge> <a href={`tel:${phone}`}>{phone}</a>
+      <Badge>Visitor</Badge> <a href={`tel:${phone}`} className="relative py-3">{phone}</a>
     </>
   );
 }

@@ -185,7 +185,7 @@ async function staffItemPage(
   const askerOf = (request: RequestRow) => request.user_id ?? request.guest_phone;
   const keptId = keptRow?.request?.user_id ?? keptRow?.report?.reporter_id;
   // "Not theirs" can be undone while the item is here, and only once for each person: the newest, if they did not ask again.
-  const asking = new Set([...requestRows, ...(keptRow?.request ? [keptRow.request] : [])].map(askerOf));
+  const asking = new Set([...requestRows.map(askerOf), keptRow?.request && askerOf(keptRow.request)]);
   const declinedRows =
     item.status === "stored"
       ? [...new Map(askedRows.filter((r) => r.status === "declined" && !asking.has(askerOf(r))).map((r) => [askerOf(r), r])).values()]

@@ -4,7 +4,6 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useOptimistic, useRef, useTransition, type MouseEvent, type ReactNode } from "react";
 import { useGoing } from "@/components/going";
 import { offline } from "@/components/offline";
-import { openedFromList } from "../from-list";
 import { glide, inView } from "../glide";
 import { buildPublicUrl, parsePublicSearchParams, type PublicQuery } from "../public-query";
 import { GreyList } from "./grey-list";
@@ -73,7 +72,7 @@ export function Browse({ children }: { children: ReactNode }) {
     const link = (event.target as Element).closest("a[href]") as HTMLAnchorElement | null;
     if (!link) return;
     const next = pressedQuery(event, new URL(link.href), location.origin);
-    if (!next) return openedFromList(link.pathname);
+    if (!next) return;
     event.preventDefault(); // <Link> then leaves it to us
     open(next);
   }

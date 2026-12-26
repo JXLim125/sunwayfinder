@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { unstable_rethrow } from "next/navigation";
-import { focusAndGlide } from "@/app/(public)/glide";
+import { calmClose, focusAndGlide } from "@/app/(public)/glide";
 import { say } from "@/app/logout/logout-note";
 import { ItemPhoto } from "@/components/item-photo";
 import Link from "@/components/link";
@@ -53,7 +53,9 @@ export function AskedItems({
   const [, startTransition] = useTransition();
   const heading = useRef<HTMLButtonElement>(null);
 
-  const visible = requests.filter((request) => !isExpired(request));
+  // Gone at once, not only when the new list comes.
+  const [cancelled, setCancelled] = useState<string[]>([]);
+  const visible = requests.filter((request) => !isExpired(request) && !cancelled.includes(request.id));
   const hasNewAsked = visible.some((request) => request.refNo === asked && request.status === "open");
   const fold = useFold(userId, "asked", hasNewAsked);
   const [prevAsked, setPrevAsked] = useState(asked);
@@ -82,16 +84,6 @@ export function AskedItems({
     if (target) focusAndGlide(document.getElementById(`asked-${target.ref}`), "start");
   }, [target]);
 
-  // The pressed button is gone. Only now can something behind the dialog have the focus, and the list has its new height.
-  const cancelled = useRef<string | null>(null);
-  const idsKey = visible.map(({ id }) => id).join(",");
-  useEffect(() => {
-    if (!cancelled.current || confirming || idsKey.split(",").includes(cancelled.current)) return;
-    cancelled.current = null;
-    if (heading.current) focusAndGlide(heading.current);
-    else focusAndGlide(document.getElementById("reports"), "start");
-  }, [confirming, idsKey]);
-
   function close() {
     if (working) return;
     setConfirming(null);
@@ -112,8 +104,10 @@ export function AskedItems({
       }
       setWorking(null);
       if (error) return setProblem({ id, text: error });
-      cancelled.current = id;
-      setConfirming(null);
+      calmClose(() => {
+        setCancelled((ids) => [...ids, id]);
+        setConfirming(null);
+      }, visible.length > 1 ? heading.current : document.getElementById("reports"));
       say("Cancelled", "success");
     });
   }

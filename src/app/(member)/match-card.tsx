@@ -2,7 +2,6 @@
 
 import Link from "@/components/link";
 import type { ReactNode } from "react";
-import { rememberItemOrigin } from "@/app/(public)/items/[ref]/back-to-list";
 import { ItemPhoto } from "@/components/item-photo";
 import { formatDate } from "@/lib/format";
 import type { PossibleMatch } from "@/lib/types";
@@ -17,7 +16,6 @@ export function MatchCard({ match, pale, children }: { match: PossibleMatch; pal
       <Link
         href={href}
         className="[&_.iph.card]:h-auto [&_.iph.card]:aspect-[4/3] [&_.iph.card_img]:object-[50%_65%]"
-        onClick={() => rememberItemOrigin(href, window.location.pathname + window.location.search)}
       >
         <ItemPhoto src={match.photoUrl} alt="" category={match.category} state={match.photoState} />
         <h3>{match.title}</h3>

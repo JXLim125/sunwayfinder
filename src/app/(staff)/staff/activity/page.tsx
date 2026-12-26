@@ -18,7 +18,6 @@ import {
   type HistoryItem,
   type HistoryLostReport,
   type HistoryProfile,
-  type HistoryRequest,
   VISITOR,
 } from "./history-undo";
 
@@ -124,7 +123,11 @@ async function historyPage({ page: rawPage, order }: RawSearchParams) {
   ];
   const receiveItemIds = itemIdsOf("receive_item");
   const claimItemIds = itemIdsOf("record_claim");
-  const requestItemIds = itemIdsOf("receive_item", "record_claim", "answer_request", "undo_answer");
+  // The line of a claim names a person of a request only when the item was kept for another one.
+  const keptClaims = logs.filter((l) => l.action === "record_claim" && l.item_id && l.detail?.includes("; was kept for "));
+  const requestItemIds = [
+    ...new Set([...itemIdsOf("receive_item", "answer_request", "undo_answer"), ...keptClaims.map((l) => l.item_id!)]),
+  ];
 
   // What came after the oldest line that may have Undo.
   const undoable = logs.filter((l) => l.item_id && (l.undo || ITEM_UNDO_ACTIONS.includes(l.action)));
@@ -240,18 +243,13 @@ async function historyPage({ page: rawPage, order }: RawSearchParams) {
     ])
   );
 
-  const requestsByItem = new Map<string, HistoryRequest[]>();
-  for (const r of rowsOrThrow<RawRequestRow>(requestsAnswer)) {
-    const req = one(r.requester);
-    const list = requestsByItem.get(r.item_id) ?? [];
-    list.push({
-      id: r.id,
-      login_id: r.guest_phone ? VISITOR + r.guest_phone : (req?.login_id ?? ""),
-      full_name: r.guest_name ?? req?.full_name ?? "",
-      status: r.status,
-    });
-    requestsByItem.set(r.item_id, list);
-  }
+  const requestsByItem = groupByItem(
+    rowsOrThrow<RawRequestRow>(requestsAnswer).map(({ requester, guest_name, guest_phone, ...request }) => ({
+      ...request,
+      login_id: guest_phone ? VISITOR + guest_phone : (one(requester)?.login_id ?? ""),
+      full_name: guest_name ?? one(requester)?.full_name ?? "",
+    }))
+  );
 
   const rows = buildHistoryRows({
     logs,

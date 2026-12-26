@@ -1,7 +1,7 @@
 "use server";
 
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
+import { redirect, RedirectType } from "next/navigation";
 import { after } from "next/server";
 import { readProfile, sessionFor } from "@/lib/auth";
 import { adminClient } from "@/lib/supabase/admin";
@@ -121,5 +121,6 @@ export async function login(_: LoginState, form: FormData): Promise<LoginState> 
     await endSession("member");
     (await cookies()).delete({ name: timeCookie("member"), path: "/" });
   }
-  redirect(safeNext(page, form.get("next")) ?? (page === area ? homePath(page) : "/"));
+  // In place of the log in page, so that Back goes to the page before it.
+  redirect(safeNext(page, form.get("next")) ?? (page === area ? homePath(page) : "/"), RedirectType.replace);
 }

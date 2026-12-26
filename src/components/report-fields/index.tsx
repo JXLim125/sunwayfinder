@@ -34,7 +34,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
-import { focusAndGlide, glide } from "@/app/(public)/glide";
+import { focusAndGlide, glide, reducedMotion } from "@/app/(public)/glide";
 import Link from "@/components/link";
 import { unstable_rethrow } from "next/navigation";
 import { Icon } from "@/components/icon";
@@ -156,8 +156,7 @@ export function ReportForm<Saved extends { ok: true }>({
     const card = focusTarget.id === "report-ai-notices" ? target?.closest(".panel") : null;
     if (card) {
       // After a fill the card always goes to the top. glide() would stay where it is when the card is on screen already.
-      const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-      card.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
+      card.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "start" });
     } else glide(target, "nearest");
   }, [focusTarget, aiPending]);
 
@@ -425,7 +424,7 @@ export function ReportForm<Saved extends { ok: true }>({
           </p>
           <p className="hint">
             An AI service reads the sentence and the photo.{" "}
-            <Link href="/privacy" target="_blank">
+            <Link href="/privacy" target="_blank" className="relative py-3">
               Who sees my photo?<span className="sr"> (opens in a new tab)</span>
             </Link>
           </p>

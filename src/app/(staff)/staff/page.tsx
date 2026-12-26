@@ -26,7 +26,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 // Rows shown for jobs that have an "all" page ("30 days or more" and "90 days or more").
-// Claims are not cut because no other page lists them.
+// Claims are not cut because no other page lists them: only the photos after these wait until they are near the screen.
 const SHOWN = 3;
 
 const TODAY = new Intl.DateTimeFormat("en-GB", {
@@ -110,7 +110,7 @@ async function todoPage(reads: ReturnType<typeof readTodo>) {
                   )
                 }
                 note={`${own.length > 1 ? `${own.length} people: ` : ""}“${shortened(proof)}”`}
-                first={first === "asked"}
+                first={first === "asked" && i < SHOWN}
               />
             );
           })}

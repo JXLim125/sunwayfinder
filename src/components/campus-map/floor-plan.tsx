@@ -1,6 +1,7 @@
 "use client";
 
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent } from "react";
+import { reducedMotion } from "@/app/(public)/glide";
 import { Icon } from "@/components/icon";
 import {
   byPlace, findPlace, type Floor, levelName, notSureLevel, notSureRoom, otherPlaces, type Part, placeOf, savedPlace, toiletOf,
@@ -121,7 +122,7 @@ export function FloorPlan({ building, parts, value, onPick, onOffer }: FloorPlan
   function show(target: View) {
     cancelAnimationFrame(animation.current);
     const from = live.current?.view;
-    if (!from || matchMedia("(prefers-reduced-motion: reduce)").matches) return setView(target);
+    if (!from || reducedMotion()) return setView(target);
     let start = 0;
     const step = (now: number) => {
       start ||= now;

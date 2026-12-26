@@ -133,7 +133,7 @@ export async function answerRequestAction(formData: FormData): Promise<SimpleAct
     requestId: formText(formData, "requestId"),
     answer: formText(formData, "answer"),
     seen: formText(formData, "seen"),
-    phone: formText(formData, "phone"),
+    phone: formText(formData, "phone") || null,
   });
   revalidateItemViews();
   return result;
@@ -180,7 +180,7 @@ export async function undoAnswerAction(formData: FormData): Promise<SimpleAction
   await requireStaff();
   const result = await undoAnswerLogic(await createClient(), {
     requestId: formText(formData, "requestId"),
-    phone: formText(formData, "phone"),
+    phone: formText(formData, "phone") || null,
   });
   revalidateItemViews();
   return result;

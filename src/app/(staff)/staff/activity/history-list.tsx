@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { focusAndGlide } from "@/app/(public)/glide";
+import { calmClose, focusAndGlide } from "@/app/(public)/glide";
 import { Icon } from "@/components/icon";
 import { ItemPhoto, type ItemPhotoProps } from "@/components/item-photo";
 import { OneLine } from "@/components/one-line";
@@ -173,7 +173,7 @@ function HistoryRow({
   const [open, setOpen] = useState(false);
   const what = [entry.label, entry.refNo].filter(Boolean).join(", ");
   // The picture does the same as the name, so it is for the pointer only: one stop for the keyboard and screen readers.
-  const toggle = () => setOpen((was) => !was);
+  const toggle = () => (open ? calmClose(() => setOpen(false)) : setOpen(true));
   const thumb =
     entry.category === null ? (
       <div className="iph thumb drawn">

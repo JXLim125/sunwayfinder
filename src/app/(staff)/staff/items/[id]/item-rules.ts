@@ -1,4 +1,5 @@
 import { BLURRED, DETAILS_PRIVATE, type Category } from "@/lib/types";
+import type { Person } from "./logic";
 
 const detailsArePrivate = (category: string) => DETAILS_PRIVATE.includes(category as Category);
 
@@ -23,11 +24,11 @@ export function needsCashReminder(
   return item.status === "stored" && needsCash(item) && cashRecordCount === 0;
 }
 
-/** What `ItemPhoto` shows. Only the covered or blurred copy that is approved, the same as on the public pages. */
-export function photoStateOf(item: { photo_status: string; redacted_path: string | null }): "photo" | "none" | "private" | "waiting" {
+/** What `ItemPhoto` shows to staff. Only the covered or blurred copy that is approved, the same as on the public pages. */
+export function photoStateOf(item: { photo_status: string; redacted_path: string | null }): "photo" | "none" | "hidden" | "waiting" {
   if (item.photo_status === "none") return "none";
   if (item.photo_status === "pending") return "waiting";
-  return item.photo_status === "approved" && item.redacted_path ? "photo" : "private";
+  return item.photo_status === "approved" && item.redacted_path ? "photo" : "hidden";
 }
 
 /** AI looks (again) at a photo without a cover. What staff decided stands, and a photo of money stays blurred. */
@@ -110,17 +111,11 @@ export function looksLikeMoney(itemName: string): boolean {
 /** The category "other" has no other title than its name. */
 export const NAME_MISSING = "Say what it is, for example: laptop charger.";
 
-/** An IC number is often written with hyphens. */
-const plainId = (typed: string) => typed.replace(/[\s-]/g, "").toUpperCase();
+/** As the database saves it: an IC number is often written with hyphens. */
+export const plainId = (typed: string) => typed.replace(/[\s-]/g, "").toUpperCase();
 
-interface Someone {
-  name: string;
-  loginId: string;
-  /** Only of a visitor. The ID of a visitor is not known, so the name decides. */
-  phone?: string;
-}
-
-export const isSamePerson = (kept: Someone, to: { name: string; loginId: string }): boolean =>
+/** The ID of a visitor is not known, so the name decides. */
+export const isSamePerson = (kept: Person, to: { name: string; loginId: string }): boolean =>
   kept.phone
     ? kept.name.trim().toLowerCase() === to.name.trim().toLowerCase()
     : plainId(kept.loginId) === plainId(to.loginId);
@@ -129,7 +124,7 @@ export const isSamePerson = (kept: Someone, to: { name: string; loginId: string 
 export function claimQuestion(
   refNo: string,
   to: { name: string; loginId: string },
-  keptFor: Someone | null
+  keptFor: Person | null
 ): { another: boolean; title: string; button: string } {
   if (!keptFor || isSamePerson(keptFor, to)) {
     return { another: false, title: `Give ${refNo} to ${to.name}?`, button: "Confirm claim" };

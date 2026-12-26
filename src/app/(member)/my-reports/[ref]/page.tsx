@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { BackToList } from "@/app/(public)/items/[ref]/back-to-list";
 import { SECURITY_HAS_IT } from "@/components/report-fields/rules";
 import { Icon } from "@/components/icon";
 import { ItemPhoto } from "@/components/item-photo";
 import Link from "@/components/link";
-import { ReportsBack } from "@/components/page-heads";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -59,7 +59,7 @@ export default async function ReportPage({ params, searchParams }: PageProps<"/m
 
   return (
     <div className="wrap mid">
-      <ReportsBack />
+      <BackToList />
       <div className={`rep-h ${report.kind}`}>
         <h1>{report.title}</h1>
         <p className="row">

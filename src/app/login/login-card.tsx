@@ -7,6 +7,7 @@ import { safeNext, type Area } from "@/lib/supabase/area";
 import { wakeSupabase } from "@/lib/supabase/server";
 import { homePath } from "./home-path";
 import { LoginForm } from "./login-form";
+import { loginReason } from "./login-reason";
 
 export interface LoginPageProps {
   searchParams: Promise<{ next?: string | string[] }>;
@@ -24,6 +25,7 @@ export async function LoginCard({ area, searchParams }: LoginPageProps & { area:
   return (
     <LoginCardFrame
       title={area === "staff" ? "Staff log in" : "Log in"}
+      why={loginReason(next)}
       after={
         <p className="after">
           Forgot your password?{" "}

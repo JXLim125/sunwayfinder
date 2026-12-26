@@ -1,11 +1,14 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useId, useState, type ReactNode } from "react";
+import { calmClose } from "@/app/(public)/glide";
 import { CategoryIcon } from "@/components/category-icon";
 import { categoryGroup } from "@/components/category-nav";
 import { ChipRow } from "@/components/chip-row";
 import { ItemPhoto, type ItemPhotoProps } from "@/components/item-photo";
 import { OneLine } from "@/components/one-line";
+import { comesBack } from "@/components/staff-back";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { pickCounts, pickFilter } from "./pick-logic";
@@ -44,6 +47,22 @@ export function ItemCard({ item, first, children }: { item: Omit<PickItem, "sear
   );
 }
 
+interface Search {
+  category: string | null;
+  query: string;
+}
+const NO_SEARCH: Search = { category: null, query: "" };
+
+/** Only after a way back. A new visit starts empty. */
+function keptSearch(key: string): Search {
+  if (!comesBack()) return NO_SEARCH;
+  try {
+    return JSON.parse(sessionStorage.getItem(key) ?? "null") ?? NO_SEARCH;
+  } catch {
+    return NO_SEARCH;
+  }
+}
+
 const count = (n: number) => `${n} ${n === 1 ? "item" : "items"}`;
 
 /**
@@ -51,11 +70,21 @@ const count = (n: number) => `${n} ${n === 1 ? "item" : "items"}`;
  * "Correct item" opens the item, where it is received.
  */
 export function ItemPicker({ items, action }: { items: PickItem[]; action?: (item: PickItem) => ReactNode }) {
-  const [category, setCategory] = useState<string | null>(null);
-  const [query, setQuery] = useState("");
+  const key = `staff-pick:${usePathname()}`; // in this tab only
+  const [search, setSearch] = useState(() => keptSearch(key));
+  const { category, query } = search;
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(key, JSON.stringify(search));
+    } catch {}
+  }, [key, search]);
   const listId = useId();
   const shown = pickFilter(items, category, query);
   const chips = [{ category: null, count: items.length }, ...pickCounts(items)];
+
+  function find(part: Partial<Search>) {
+    calmClose(() => setSearch({ ...search, ...part }));
+  }
 
   return (
     <div className="pick">
@@ -66,7 +95,7 @@ export function ItemPicker({ items, action }: { items: PickItem[]; action?: (ite
         name="find"
         value={query}
         // The clear button of the field empties it with an input event, so this sees that too.
-        onChange={(event) => setQuery(event.target.value)}
+        onChange={(event) => find({ query: event.target.value })}
         autoComplete="off"
         spellCheck={false}
         aria-controls={listId}
@@ -78,7 +107,7 @@ export function ItemPicker({ items, action }: { items: PickItem[]; action?: (ite
             type="button"
             aria-pressed={chip.category === category}
             aria-controls={listId}
-            onClick={() => setCategory(chip.category)}
+            onClick={() => find({ category: chip.category })}
           >
             {chip.category && <CategoryIcon category={chip.category} size={20} />}
             {chip.category ? categoryGroup(chip.category) : "All"}

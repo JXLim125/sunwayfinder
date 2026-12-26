@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { arrive } from "@/components/arrive";
+import { Icon } from "@/components/icon";
+import Link from "@/components/link";
 import { Shape } from "@/components/shapes";
 import { todayInKualaLumpur } from "@/components/report-fields/rules";
 import { Button } from "@/components/ui/button";
@@ -22,7 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function DeskPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await requireStaff(); // before any read: a visitor never reaches the database
   const fresh = firstParam((await searchParams).new) === "1";
-  return arrive(<Shape path="/staff/report" pressed={null} />, deskPage(readDesk(fresh)));
+  return arrive(<Shape path="/staff/report" pressed={null} />, deskPage(fresh, readDesk(fresh)));
 }
 
 // The shelf and the boxes are read at once too, also when the picker is shown: small reads, and no round trip after it.
@@ -36,7 +38,7 @@ async function readDesk(fresh: boolean) {
 }
 
 /** First the items that students reported online, so nobody makes a second report of one. Then the desk form. */
-async function deskPage(reads: ReturnType<typeof readDesk>) {
+async function deskPage(fresh: boolean, reads: ReturnType<typeof readDesk>) {
   const [reportedRows, shelf, boxAnswer] = await reads;
   const reported = await buildPickItems(reportedRows);
   if (reported.length > 0) {
@@ -58,7 +60,20 @@ async function deskPage(reads: ReturnType<typeof readDesk>) {
     );
   }
   return (
-    <StaffPage title="Hand in" intro="For an item that nobody reported online. It is received at once.">
+    <StaffPage
+      title="Hand in"
+      intro="For an item that nobody reported online. It is received at once."
+      back={
+        fresh && (
+          <p>
+            <Link href="/staff/report" className="back">
+              <Icon name="back" size={20} />
+              Hand in
+            </Link>
+          </p>
+        )
+      }
+    >
       <div className="deskform">
         <DeskForm
           today={todayInKualaLumpur()}

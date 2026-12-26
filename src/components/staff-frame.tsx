@@ -45,8 +45,8 @@ export function StaffFrame({ profile, publicSite, todo, children }: StaffFramePr
   // A page of the public side. It has no staff menu, so the menu goes with the press.
   const leaves = to !== null && areaOf(to.path) === "member";
   const path = to && !leaves ? to.path : here;
-  // One lost report belongs to the list in the menu. One item does not: people come to it from every page.
-  const current = path.startsWith("/staff/lost/") ? "/staff/lost" : path;
+  // One item or one lost report belongs to its list in the menu, also when people come to it from another page.
+  const current = /^\/staff\/(items|lost)(?=\/)/.exec(path)?.[0] ?? path;
   const admin = profile.role === "admin";
   useEffect(restorePlace, [here]);
 

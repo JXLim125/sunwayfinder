@@ -1,8 +1,11 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useSyncExternalStore } from "react";
+import { readFrom } from "@/app/(public)/from-list";
 import { Icon } from "./icon";
 import Link from "./link";
+import { Button } from "./ui/button";
 
 const LABELS = new Map([
   ["/staff", "To do"],
@@ -14,6 +17,7 @@ const LABELS = new Map([
 ]);
 const KEY = "staff-from:";
 const PLACE = "staff-from-y:";
+const OPEN = "staff-from-open:";
 
 /** Call it when a link is pressed, before the address changes. Kept in this tab, so it is there after a reload. */
 export function rememberOrigin(to: string, from: string, y = 0) {
@@ -24,18 +28,12 @@ export function rememberOrigin(to: string, from: string, y = 0) {
   try {
     sessionStorage.setItem(KEY + path, from);
     sessionStorage.setItem(PLACE + path, String(y));
+    const open = document.querySelectorAll("#staff-content :is(details[open], .rec:not([hidden]))");
+    sessionStorage.setItem(OPEN + path, JSON.stringify([...open].map((row) => row.id)));
   } catch {} // no storage: the way back is the usual one
 }
 
-function readOrigin(path: string): string | null {
-  try {
-    const kept = sessionStorage.getItem(KEY + path);
-    if (kept) return kept;
-  } catch {}
-  // A link that was opened in a new tab: the browser knows its page.
-  const before = document.referrer && new URL(document.referrer);
-  return before && before.origin === location.origin ? before.pathname + before.search : null;
-}
+const readOrigin = (path: string) => readFrom(KEY + path);
 
 /** Where the person came from to this item or lost report. Only a page of the staff menu, an item or a lost report counts. */
 export function originOf(path: string, from = readOrigin(path)): { href: string; label: string } {
@@ -49,20 +47,43 @@ export function originOf(path: string, from = readOrigin(path)): { href: string;
 
 let returning: { href: string; from: string } | null = null;
 
-/** Call it when a new page is there. After the way back it stands where it stood before. */
+/** The page that was there before this one. */
+let before: string | null = null;
+
+/** After Back of the browser (going.tsx sets the mark). False on the server. */
+const browserBack = () => typeof document !== "undefined" && document.documentElement.dataset.back !== undefined;
+
+/** True while a page opens by one of the two ways back. */
+export const comesBack = () => returning !== null || browserBack();
+
+/** Call it when a new page is there. After the way back it stands where it stood before, with the same rows open. */
 export function restorePlace() {
-  const back = returning;
+  const here = location.pathname + location.search;
+  // Back of the browser to the page that this one was opened from is the way back too.
+  const back = returning ?? (browserBack() && before && readOrigin(before) === here ? { href: here, from: before } : null);
   returning = null;
+  before = location.pathname;
   if (!back || back.href.split("?")[0] !== location.pathname) return;
-  const link = document.querySelector<HTMLElement>(`#staff-content a[href="${back.from}"]`);
-  const fold = link?.closest("details");
-  if (fold) fold.open = true;
   let y = 0;
+  let open: string[] = [];
   try {
     y = Number(sessionStorage.getItem(PLACE + back.from));
+    open = JSON.parse(sessionStorage.getItem(OPEN + back.from) ?? "[]");
   } catch {}
-  window.scrollTo(0, y);
-  link?.focus({ preventScroll: true });
+  for (const id of open) {
+    const row = document.getElementById(id);
+    if (row instanceof HTMLDetailsElement) row.open = true;
+    else document.querySelector<HTMLElement>(`[aria-controls="${id}"][aria-expanded=false]`)?.click();
+  }
+  // After React has opened the rows that were pressed here.
+  queueMicrotask(() => {
+    const links = document.querySelectorAll<HTMLElement>(`#staff-content a:is([href="${back.from}"], [href^="${back.from}?"])`);
+    // Not the picture, which is for the pointer only, and not a link in a closed row.
+    const link = [...links].find((one) => one.tabIndex >= 0 && one.getClientRects().length > 0);
+    link?.scrollIntoView({ block: "nearest", behavior: "instant" }); // in a list that scrolls in its own box
+    window.scrollTo({ top: y, behavior: "instant" });
+    link?.focus({ preventScroll: true });
+  });
 }
 
 const never = () => () => {};
@@ -73,6 +94,16 @@ export function useOrigin(path: string) {
   const from = useSyncExternalStore(never, () => readOrigin(path), () => null);
   const { href, label } = originOf(path, from);
   return { label, link: { href, scroll: false, onClick: () => void (returning = { href, from: path }) } };
+}
+
+/** On "Page not found": the list that this address belongs to. */
+export function OpenList() {
+  const { href, label } = originOf(usePathname(), null);
+  return (
+    <Button href={href} variant="secondary">
+      Open {label}
+    </Button>
+  );
 }
 
 /** The way back from one item or one lost report of the staff area. */

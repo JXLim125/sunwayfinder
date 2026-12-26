@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { SECURITY_OFFICE } from "@/lib/places";
+import { BackToList } from "../items/[ref]/back-to-list";
 
 export const metadata: Metadata = { title: "Privacy | SunwayFinder" };
 
 export default function PrivacyPage() {
   return (
     <div className="wrap mid privacy">
+      <BackToList />
       <h1>Privacy</h1>
       <p className="lead">
         SunwayFinder is a student project with sample data. The accounts are made up, and it is not an official Sunway

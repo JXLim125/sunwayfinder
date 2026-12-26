@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import Link from "@/components/link";
 import { useRouter } from "next/navigation";
-import { focusAndGlide } from "@/app/(public)/glide";
+import { calmClose, focusAndGlide } from "@/app/(public)/glide";
 import { CategoryIcon } from "@/components/category-icon";
 import { Icon } from "@/components/icon";
 import { OneLine } from "@/components/one-line";
@@ -169,7 +169,11 @@ export function ItemActionsPanel({
   const isShelfFull = shelf.freeSlots.length === 0;
 
   const [claiming, setClaiming] = useState<"open" | "cancelled" | null>(null);
-  const [category, setCategory] = useState(item.category);
+  // Null: the saved one.
+  const [picked, setPicked] = useState<string | null>(null);
+  const category = picked ?? item.category;
+  // A new number gives the form of "Details" with the saved values.
+  const [detailsForm, setDetailsForm] = useState(0);
   // A new number gives an empty photo field.
   const [photoField, setPhotoField] = useState(0);
   const [deleting, setDeleting] = useState<DeleteTarget[] | null>(null);
@@ -655,7 +659,12 @@ export function ItemActionsPanel({
           pending={pending === "claim"}
           busy={busy}
           onClaim={onClaim}
-          onCancel={() => setClaiming("cancelled")}
+          onCancel={() =>
+            calmClose(() => {
+              setClaiming("cancelled");
+              setFeedback(null);
+            })
+          }
         />
       );
     }
@@ -829,11 +838,17 @@ export function ItemActionsPanel({
           )}
 
           {item.status !== "claimed" && (
-            <Fold icon={<Icon name="list" size={22} />} title="Details" value="Change">
+            <Fold
+              icon={<Icon name="list" size={22} />}
+              title="Details"
+              value="Change"
+              // Not while it is being saved: if that fails, the text is still needed.
+              onClosed={() => !busy && setDetailsForm((n) => n + 1)}
+            >
               <div>
                 <EditForm
                   // The saved details become the ones to compare with.
-                  key={JSON.stringify([item.itemName, item.colours, item.brand, item.description, item.foundPlace, item.foundOn])}
+                  key={JSON.stringify([detailsForm, item.itemName, item.colours, item.brand, item.description, item.foundPlace, item.foundOn])}
                   item={item}
                   today={today}
                   pending={pending === "edit"}
@@ -855,6 +870,7 @@ export function ItemActionsPanel({
               icon={<CategoryIcon category={item.category} size={22} />}
               title="Category"
               value={formatCategory(item.category)}
+              onClosed={() => setPicked(null)}
             >
               <div>
                 <form onSubmit={onCategory} noValidate className={asksName ? undefined : "line-form"}>
@@ -862,7 +878,7 @@ export function ItemActionsPanel({
                     label="Category"
                     name="category"
                     value={category}
-                    onChange={setCategory}
+                    onChange={setPicked}
                     options={CATEGORIES.map((name) => ({ value: name, label: formatCategory(name) }))}
                   />
                   {asksName && (

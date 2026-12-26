@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { unstable_rethrow } from "next/navigation";
 import { focusAndGlide } from "@/app/(public)/glide";
-import { rememberItemOrigin } from "@/app/(public)/items/[ref]/back-to-list";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -143,7 +142,6 @@ export function LostMatchesPanel({ reportId, hasPhoto, askedRefs = [], first }: 
                 const { refNo, title } = match;
                 const isAsked = askedRefs.includes(refNo);
                 const isRefused = !isAsked && refused.includes(refNo);
-                const remember = () => rememberItemOrigin(`/items/${refNo}`, window.location.pathname + window.location.search);
                 return (
                   <MatchCard key={match.itemId} match={match} pale={isRefused}>
                     {/* Both answers have the same place, so a No moves nothing. */}
@@ -155,7 +153,6 @@ export function LostMatchesPanel({ reportId, hasPhoto, askedRefs = [], first }: 
                             variant="secondary"
                             size="sm"
                             aria-label={`You asked for this item: ${title}, ${refNo}`}
-                            onClick={remember}
                           >
                             You asked for this item
                           </Button>
@@ -167,7 +164,6 @@ export function LostMatchesPanel({ reportId, hasPhoto, askedRefs = [], first }: 
                               href={`/items/${refNo}?mine=1`}
                               size="sm"
                               aria-label={`Yes, this is mine: ${title}, ${refNo}`}
-                              onClick={remember}
                             >
                               Yes, this is mine
                             </Button>

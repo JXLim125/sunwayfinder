@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { calmClose } from "@/app/(public)/glide";
 import { ItemPhoto } from "@/components/item-photo";
 import Link from "@/components/link";
 import { NOTICES_READ } from "@/components/nav-menu";
@@ -224,7 +225,14 @@ export function NoticesPanel({
         })}
       </ul>
       {canFold && (
-        <Button type="button" variant="secondary" size="sm" className="news-more" aria-expanded={expanded} onClick={() => setExpanded((open) => !open)}>
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          className="news-more"
+          aria-expanded={expanded}
+          onClick={(event) => (expanded ? calmClose(() => setExpanded(false), event.currentTarget) : setExpanded(true))}
+        >
           {expanded ? "Show fewer" : `Show all (${items.length})`}
         </Button>
       )}

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Icon } from "./icon";
 import Link from "./link";
+import type { LoginReason } from "@/app/login/login-reason";
 import { Button } from "./ui/button";
 
 // The top of the pages, used by the page and by its grey shape (shapes.tsx), so that nothing moves between the two.
@@ -54,6 +55,7 @@ export const MyReportsHead = () => (
   </div>
 );
 
+/** For the grey shape: the real one goes back in the history (back-to-list.tsx). */
 export const ReportsBack = () => (
   <Link href="/my-reports" className="back">
     <Icon name="back" size={20} />
@@ -76,13 +78,28 @@ export const ItemsBack = () => (
   </span>
 );
 
-export function LoginCardFrame({ title, after, children }: { title: string; after?: ReactNode; children: ReactNode }) {
+interface LoginCardFrameProps {
+  title: string;
+  /** Why the person has to log in, and the way back. */
+  why?: LoginReason | null;
+  after?: ReactNode;
+  children: ReactNode;
+}
+
+export function LoginCardFrame({ title, why, after, children }: LoginCardFrameProps) {
   return (
     <div className="wrap narrow">
+      {why?.back && (
+        <Link href={why.back.href} className="back">
+          <Icon name="back" size={20} />
+          {why.back.label}
+        </Link>
+      )}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img className="over" src="/art/student-curly.svg" alt="A student looks over the top of the login form" width={340} height={226} />
       <div className="sheet">
         <h1>{title}</h1>
+        {why && <p className="mut -mt-2 mb-5">{why.reason}</p>}
         {children}
       </div>
       {after}

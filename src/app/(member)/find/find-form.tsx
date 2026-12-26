@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
 import Link from "@/components/link";
 import { unstable_rethrow } from "next/navigation";
-import { focusAndGlide } from "@/app/(public)/glide";
+import { calmClose, focusAndGlide } from "@/app/(public)/glide";
 import { PhotoInput } from "@/components/photo-input";
 import { FIRST_VALID_DATE } from "@/components/report-fields/rules";
 import { Alert } from "@/components/ui/alert";
@@ -17,38 +17,50 @@ import { MatchCard } from "../match-card";
 import { mapFindFailure } from "../member-helpers";
 import { findByPhotoAction } from "./actions";
 import type { FindActionResult } from "./find-action-core";
+import { keepLastFind, readLastFind } from "./find-memory";
 
 interface SearchResultState {
   category: Category;
   matches: PossibleMatch[];
 }
 
-export function FindForm({ today }: { today: string }) {
-  const [answer, setAnswer] = useState<FindActionResult | null>(null);
+export function FindForm({ today, userId }: { today: string; userId: string }) {
+  const [answer, setAnswer] = useState<FindActionResult | null>(() => readLastFind(userId));
+  /** The answer that the person was taken to. One that was there already moves nothing: Back returns to its old place. */
+  const taken = useRef(answer);
   const [pending, startTransition] = useTransition();
   const feedbackRef = useRef<HTMLDivElement>(null);
   const failed = answer?.ok === false ? answer : null;
 
   // The fields are disabled during the search and cannot take the focus before it ends.
   useEffect(() => {
-    if (!answer || pending) return;
+    if (!answer || pending || answer === taken.current) return;
+    taken.current = answer;
     if (answer.ok || answer.error) focusAndGlide(feedbackRef.current);
     else focusAndGlide(document.getElementById(answer.photoError ? "find-photo" : "find-lost_on"));
   }, [answer, pending]);
+
+  function show(next: FindActionResult | null) {
+    keepLastFind(userId, next);
+    setAnswer(next);
+  }
+  function clear() {
+    if (answer) calmClose(() => show(null));
+  }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending || !event.currentTarget.checkValidity()) return;
     const formData = new FormData(event.currentTarget);
-    setAnswer(null);
+    clear();
 
     startTransition(async () => {
       try {
-        setAnswer(await findByPhotoAction(formData));
+        show(await findByPhotoAction(formData));
       } catch (error) {
         unstable_rethrow(error); // the redirect to the login page
         const offline = "You are offline. Search again when you are back online.";
-        setAnswer({ ok: false, error: navigator.onLine ? mapFindFailure("unavailable") : offline });
+        show({ ok: false, error: navigator.onLine ? mapFindFailure("unavailable") : offline });
       }
     });
   }
@@ -66,7 +78,7 @@ export function FindForm({ today }: { today: string }) {
               error={failed?.photoError}
               required
               disabled={pending}
-              onChange={() => setAnswer(null)}
+              onChange={clear}
             />
             <p className="hint mt-1.5">
               An AI service compares it.{" "}

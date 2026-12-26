@@ -34,4 +34,3 @@ const ASKED = "mine-asked:";
 
 export const wasAsked = (refNo: string) => quietly(() => localStorage.getItem(ASKED + refNo) !== null, false);
 export const rememberAsked = (refNo: string) => quietly(() => localStorage.setItem(ASKED + refNo, "1"), undefined);
-export const forgetAsked = (refNo: string) => quietly(() => localStorage.removeItem(ASKED + refNo), undefined);

@@ -18,26 +18,23 @@ export interface Answer {
 
 export const START: Answer = {};
 
-const MAX_PROOF = 2000;
 export const NO_PROOF = "Describe something that is not in the photo.";
 export const LONG_PROOF = "Please use at most 2,000 letters.";
 
 /** What is wrong with the text, or "". An emoji is one letter, as in the database. */
-export function proofProblem(text: string): string {
+function textProblem(text: string, most: number, none: string, long: string): string {
   const { length } = Array.from(text.trim());
-  return length === 0 ? NO_PROOF : length > MAX_PROOF ? LONG_PROOF : "";
+  return length === 0 ? none : length > most ? long : "";
 }
 
-const MAX_NAME = 100;
+export const proofProblem = (text: string) => textProblem(text, 2000, NO_PROOF, LONG_PROOF);
+
 export const NO_NAME = "Enter your name.";
 export const LONG_NAME = "Please use at most 100 letters.";
 export const NO_PHONE = "Enter your phone number.";
 export const BAD_PHONE = "A phone number has 8 to 15 digits. For example 012-345 6789.";
 
-export function nameProblem(text: string): string {
-  const { length } = Array.from(text.trim());
-  return length === 0 ? NO_NAME : length > MAX_NAME ? LONG_NAME : "";
-}
+export const nameProblem = (text: string) => textProblem(text, 100, NO_NAME, LONG_NAME);
 
 /** As ask_for_item_as_visitor() keeps it: without spaces, dashes, dots and brackets. */
 export const cleanPhone = (typed: string) => typed.replace(/[\s.()[\]\u2010-\u2015-]/g, "");

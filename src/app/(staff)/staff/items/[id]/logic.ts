@@ -3,7 +3,7 @@ import type { PhotoBucket } from "@/lib/photos/store";
 import { basicColourOf, cleanColour } from "@/lib/colours";
 import { tidyPlace } from "@/lib/places";
 import { isValidUuid } from "../../dates";
-import { isSamePerson, NAME_MISSING } from "./item-rules";
+import { isSamePerson, NAME_MISSING, plainId } from "./item-rules";
 import {
   extractDbErrorCode,
   mapDbError,
@@ -274,7 +274,7 @@ export async function moveItemLogic(
 /** The answer to "This is mine". `seen` is the status on the screen: the second of two staff members changes nothing. */
 export async function answerRequestLogic(
   client: RpcClientLike,
-  input: { requestId: string; answer: string; seen: string; phone?: string }
+  input: { requestId: string; answer: string; seen: string; /** Of a visitor. */ phone: string | null }
 ): Promise<SimpleActionResult> {
   if (!isValidUuid(input.requestId)) return { ok: false, error: mapDbError({ message: "request_not_found" }) };
   if (!["ready", "declined"].includes(input.answer) || !["open", "ready"].includes(input.seen)) {
@@ -412,9 +412,6 @@ export interface Person {
   phone?: string;
 }
 
-/** As the database saves it: an IC number is often written with hyphens. */
-export const cleanLoginId = (typed: string) => typed.replace(/[\s-]/g, "").toUpperCase();
-
 export type ClaimResult = SimpleActionResult & {
   /** Not saved: the item is kept for this person, so staff must say that another one gets it. */
   keptFor?: Person;
@@ -448,7 +445,7 @@ export async function recordClaimLogic(
   if (name.length < 1 || name.length > 100) {
     return { ok: false, error: mapDbError({ message: "bad_name" }) };
   }
-  const loginId = cleanLoginId(input.loginId);
+  const loginId = plainId(input.loginId);
   if (!/^[A-Z0-9]{5,20}$/.test(loginId)) {
     return { ok: false, error: mapDbError({ message: "bad_login_id" }) };
   }
@@ -530,7 +527,7 @@ export async function undoReceiveLogic(
 }
 
 /** For "Keep it for this person" or "Not theirs" pressed by mistake. */
-export async function undoAnswerLogic(client: RpcClientLike, input: { requestId: string; phone?: string }): Promise<SimpleActionResult> {
+export async function undoAnswerLogic(client: RpcClientLike, input: { requestId: string; /** Of a visitor. */ phone: string | null }): Promise<SimpleActionResult> {
   if (!isValidUuid(input.requestId)) return { ok: false, error: mapDbError({ message: "request_not_found" }) };
   const { error } = await client.rpc("undo_answer", { id: input.requestId });
   if (error) return { ok: false, error: mapDbError(error), code: extractDbErrorCode(error) };

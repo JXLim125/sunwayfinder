@@ -30,7 +30,7 @@ html:not([data-back]) #list.cabinet .found:not(.grey) .cubbies{animation:arrive 
 /* The page of one item */
 .item-page{padding-block:14px 24px}
 .item-top{position:absolute;top:0;left:0;width:1px;height:1px}
-.item-page .back{text-decoration:none;font-weight:500;margin-bottom:10px}
+.item-page .back,.privacy .back{text-decoration:none;font-weight:500;margin-bottom:10px}
 .item-about{min-width:0;padding-top:24px}
 .item-about h1{font-size:clamp(2.375rem,5.4vw,3.75rem);overflow-wrap:anywhere}
 .item-about .facts{margin:22px 0 18px}
@@ -44,7 +44,7 @@ html:not([data-back]) #list.cabinet .found:not(.grey) .cubbies{animation:arrive 
 .mine-box>.hint{margin-top:10px}
 .mine-box>.alert{margin-bottom:16px}
 .mine-box .panel{margin:0;padding:22px 18px;border-radius:28px}
-.mine-box h2{margin-bottom:12px;font-size:1.875rem}
+.mine-box h2:where(:not(dialog *)){margin-bottom:12px;font-size:1.875rem}
 .mine-box .panel>.btn{margin-top:18px}
 .mine-said{margin:16px 0 0;white-space:pre-line;overflow-wrap:anywhere}
 .mine-said .mut{display:block;font-size:.9375rem}

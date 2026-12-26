@@ -1,7 +1,7 @@
 "use client";
 
 import { unstable_rethrow, useSearchParams } from "next/navigation";
-import { useActionState, useEffect, useRef, useState, useSyncExternalStore, useTransition, type FormEvent, type MouseEvent } from "react";
+import { useActionState, useEffect, useRef, useState, useSyncExternalStore, useTransition, type FormEvent, type MouseEvent, type RefObject } from "react";
 import Link from "@/components/link";
 import { OneLine } from "@/components/one-line";
 import { Alert } from "@/components/ui/alert";
@@ -9,8 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { SECURITY_OFFICE } from "@/lib/places";
-import { forgetAsked, forgetProofs, keepProof, readProof, rememberAsked, wasAsked } from "@/lib/proof-draft";
-import { focusAndGlide, glide } from "../../glide";
+import { forgetProofs, keepProof, readProof, rememberAsked, wasAsked } from "@/lib/proof-draft";
+import { calmClose, focusAndGlide, glide } from "../../glide";
 import { askAsVisitor, askForItem, cancelRequest } from "./actions";
 import {
   nameProblem,
@@ -40,7 +40,11 @@ function onStorage(changed: () => void) {
 const onTouch = () => typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
 
 /** A form that also works before JavaScript is there, and keeps its text when the network is gone. */
-function useSend(send: (was: Answer, form: FormData) => Promise<Answer>, lost: string) {
+function useSend(
+  send: (was: Answer, form: FormData) => Promise<Answer>,
+  lost: string,
+  box: RefObject<HTMLDivElement | null>,
+) {
   const [first, action] = useActionState(send, START);
   const [answer, setAnswer] = useState(first);
   const [pending, start] = useTransition();
@@ -51,7 +55,9 @@ function useSend(send: (was: Answer, form: FormData) => Promise<Answer>, lost: s
     const form = new FormData(event.currentTarget);
     start(async () => {
       try {
-        setAnswer(await send(START, form));
+        const result = await send(START, form);
+        if (result.sent || result.cancelled) calmClose(() => setAnswer(result), box.current);
+        else setAnswer(result);
       } catch (cause) {
         unstable_rethrow(cause); // the way to My reports, or to the login
         setAnswer({ error: lost });
@@ -69,12 +75,13 @@ export function Mine({ refNo, userId, request }: { refNo: string; userId: string
   const path = `/items/${refNo}`;
   const open = useSearchParams().get("mine") === "1";
   const visitor = userId === null;
-  const ask = useSend(visitor ? askAsVisitor : askForItem, NOT_SENT);
-  const drafts = userId ?? "visitor";
-  const cancel = useSend(cancelRequest, NOT_CANCELLED);
-  const [confirmCancel, setConfirmCancel] = useState(false);
   const box = useRef<HTMLDivElement>(null);
-  const active = request && (request.status === "open" || request.status === "ready") ? request : null;
+  const ask = useSend(visitor ? askAsVisitor : askForItem, NOT_SENT, box);
+  const drafts = userId ?? "visitor";
+  const cancel = useSend(cancelRequest, NOT_CANCELLED, box);
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  const { cancelled, error: notCancelled } = cancel.answer;
+  const active = request && !cancelled && (request.status === "open" || request.status === "ready") ? request : null;
   const justSent = visitor && ask.answer.sent;
   const asked = useSyncExternalStore(onStorage, () => visitor && wasAsked(refNo), () => false);
   const sent = justSent || asked;
@@ -102,20 +109,21 @@ export function Mine({ refNo, userId, request }: { refNo: string; userId: string
       window.history.replaceState(null, "", path);
       forgetProofs(refNo);
       rememberAsked(refNo);
-      focusAndGlide(box.current);
     } else if (answer.nameField) focusAndGlide(document.getElementById("mine-name"));
     else if (answer.phoneField) focusAndGlide(document.getElementById("mine-phone"));
-    else if (answer.field || (answer.error && !onTouch())) focusAndGlide(document.getElementById("mine-proof"));
-    else if (answer.error) focusAndGlide(box.current);
+    else if (answer.field) focusAndGlide(document.getElementById("mine-proof"));
+    else if (answer.error) {
+      (onTouch() ? box.current : document.getElementById("mine-proof"))?.focus({ preventScroll: true });
+      glide(box.current?.querySelector(".alert") ?? null, "nearest"); // the box is higher than the screen of a phone
+    }
   }, [answer, pending, path, refNo]);
-  const { cancelled, error: notCancelled } = cancel.answer;
   useEffect(() => {
-    if (!cancelled && !notCancelled) return;
     if (cancelled) {
       window.history.replaceState(null, "", path);
       forgetProofs(refNo);
+    } else if (notCancelled) {
+      focusAndGlide(box.current);
     }
-    focusAndGlide(box.current);
   }, [cancelled, notCancelled, path, refNo]);
 
   return (
@@ -177,20 +185,6 @@ export function Mine({ refNo, userId, request }: { refNo: string; userId: string
             <OneLine>{`Go to the ${SECURITY_OFFICE}. Bring your ID and say ${refNo}.`}</OneLine>
           </p>
           <p className="hint">Security compares your words with the item, and may phone you.</p>
-          {!justSent && (
-            <div className="mine-undo">
-              <span>Was it somebody else?</span>
-              <Button
-                variant="plain"
-                onClick={() => {
-                  forgetAsked(refNo);
-                  showForm(true);
-                }}
-              >
-                Ask for it yourself
-              </Button>
-            </div>
-          )}
         </section>
       ) : form ? (
         <form {...ask.form} className="panel butter">
@@ -247,11 +241,13 @@ export function Mine({ refNo, userId, request }: { refNo: string; userId: string
             </Button>
             <Button
               variant="secondary"
-              onClick={() => {
-                forgetProofs(refNo);
-                showForm(false);
-                box.current?.focus({ preventScroll: true });
-              }}
+              onClick={() =>
+                calmClose(() => {
+                  forgetProofs(refNo);
+                  ask.setAnswer(START);
+                  showForm(false);
+                }, box.current)
+              }
             >
               Not mine
             </Button>

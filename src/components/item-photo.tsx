@@ -8,6 +8,7 @@ import { CATEGORIES, type Category } from "@/lib/types";
 const WORDS = {
   none: "No photo",
   private: "No photo",
+  hidden: "Hidden",
   waiting: "Not checked yet",
   covering: "AI is covering what is private",
 } as const;
@@ -40,8 +41,9 @@ export interface ItemPhotoProps {
   alt: string;
   category: string;
   /**
-   * none: nobody gave a photo. private: staff hid it, or its first copy is not there yet. Only for staff: waiting is a
-   * photo without a copy to show, covering is one that AI works on at this moment.
+   * none: nobody gave a photo. private: staff hid it, or its first copy is not there yet. It reads the same as none, so
+   * that the public does not learn of it. Only for staff: hidden is the same as private and says so, waiting is a photo
+   * without a copy to show, covering is one that AI works on at this moment.
    */
   state: "photo" | keyof typeof WORDS;
   /** card: a compartment in a list. thumb: 72 px in a row. large: the page of the item. */

@@ -8,23 +8,20 @@ import { MAX_QUERY, type PublicQuery } from "../public-query";
 
 /** Heading, search and the three students, who look over the edge of the cabinet that comes after it. */
 export function Hero({ query, onSearch }: { query: PublicQuery; onSearch: (q: string) => void }) {
-  const { q, category } = query;
+  const { q, category, page } = query;
   const form = useRef<HTMLFormElement>(null);
-  const sent = useRef<string | null>(null);
 
-  // Back, or "Clear search", changes the text. After an own search the field is left alone: the person may type on.
+  // The field shows the search of the list, also when a category, a page or Back changes the list while other text stands
+  // there. It runs at the press and not again when the list comes, so the person may type on in the meantime.
   useEffect(() => {
-    const input = form.current!.elements.namedItem("q") as HTMLInputElement;
-    if (sent.current !== q) input.value = q;
-    sent.current = null;
-  }, [q]);
+    (form.current!.elements.namedItem("q") as HTMLInputElement).value = q;
+  }, [q, category, page]);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const input = event.currentTarget.elements.namedItem("q") as HTMLInputElement;
-    sent.current = input.value.trim();
     (document.activeElement as HTMLElement | null)?.blur(); // the keyboard of a phone would lie over the list
-    onSearch(sent.current);
+    onSearch(input.value.trim());
   }
 
   return (
@@ -57,7 +54,7 @@ export function Hero({ query, onSearch }: { query: PublicQuery; onSearch: (q: st
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         // They jump once in a tab (jump-once.ts). Without JavaScript nobody can know that, so not again after a search.
-        className={q || category || query.page > 1 ? "peek still" : "peek"}
+        className={q || category || page > 1 ? "peek still" : "peek"}
         src="/art/students-looking-over.svg"
         alt="Three students look over the top of the cabinet"
         width={900}

@@ -158,11 +158,18 @@ function MapDialog({ open, title, value, onPick, onClose }: {
   onClose: () => void;
 }) {
   const [offer, setOffer] = useState("");
-  const place = offer || value;
+  // What was pressed on the map. Only the main button gives it to the field.
+  const [pressed, setPressed] = useState<string | null>(null);
+  const chosen = pressed ?? value;
+  const place = offer || chosen;
+  const close = () => {
+    setPressed(null);
+    onClose();
+  };
   return (
     <Dialog
       open={open}
-      onClose={onClose}
+      onClose={close}
       title={title}
       className="rf-map"
       actions={
@@ -170,14 +177,14 @@ function MapDialog({ open, title, value, onPick, onClose }: {
           variant={place ? "primary" : "secondary"}
           onClick={() => {
             if (place !== value) onPick(place);
-            onClose();
+            close();
           }}
         >
           {place ? `Use “${place}”` : "Type it instead"}
         </Button>
       }
     >
-      {open && <LazyMap value={value} onPick={onPick} onOffer={setOffer} />}
+      {open && <LazyMap value={chosen} onPick={setPressed} onOffer={setOffer} />}
     </Dialog>
   );
 }

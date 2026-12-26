@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { OpenList } from "@/components/staff-back";
 import { Button } from "@/components/ui/button";
 import { StaffPage } from "./staff-page";
 
@@ -10,9 +11,7 @@ export default function StaffNotFound() {
     <StaffPage title="Page not found" intro="There is nothing at this address. The item or report may be deleted.">
       <div className="row">
         <Button href="/staff">Open To do</Button>
-        <Button href="/staff/items" variant="secondary">
-          Open All items
-        </Button>
+        <OpenList />
       </div>
     </StaffPage>
   );
