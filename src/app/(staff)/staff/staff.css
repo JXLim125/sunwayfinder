@@ -78,6 +78,7 @@ blockquote{padding:12px 14px;border-radius:14px;background:var(--butter-l);font-
 .cand .btn{grid-column:1/-1}
 .reports .tick{margin-left:-10px}
 .reports strong a{text-decoration-color:var(--line-2)}
+.reports a:has(>.iph){text-decoration:none}
 .reports .btn.found{width:auto;margin:0;padding:8px 16px}
 /* On a phone the buttons stand under the words, so the words get the width */
 @media(max-width:699.98px){
