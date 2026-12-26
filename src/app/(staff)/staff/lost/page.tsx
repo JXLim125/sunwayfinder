@@ -240,13 +240,16 @@ function Report({
   return (
     <li>
       <SelectRow id={report.id} refNo={report.ref_no} />
-      <ItemPhoto
-        size="thumb"
-        src={photoUrl}
-        alt={`Photo for ${report.ref_no}`}
-        category={report.category}
-        state={report.photo_path ? "photo" : "none"}
-      />
+      {/* The title is the same link for the keyboard and for screen readers. */}
+      <Link href={`/staff/lost/${report.id}`} tabIndex={-1} aria-hidden="true">
+        <ItemPhoto
+          size="thumb"
+          src={photoUrl}
+          alt={`Photo for ${report.ref_no}`}
+          category={report.category}
+          state={report.photo_path ? "photo" : "none"}
+        />
+      </Link>
       <div className="wrap-anywhere">
         <p className="row">
           <strong>

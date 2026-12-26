@@ -5,6 +5,7 @@ import { unstable_rethrow } from "next/navigation";
 import { focusAndGlide } from "@/app/(public)/glide";
 import { say } from "@/app/logout/logout-note";
 import { ItemPhoto } from "@/components/item-photo";
+import Link from "@/components/link";
 import { offline } from "@/components/offline";
 import { Alert } from "@/components/ui/alert";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
@@ -185,6 +186,7 @@ function Asked({ request, first, isNew, pending, onAskCancel }: AskedProps) {
   const waits = !removed && (status === "open" || status === "ready");
   const badge = removed ? { label: "Removed by security", tone: "neutral" as BadgeTone } : STATUS[status];
   const day = formatDate(foundOn, { includeYear: true });
+  const picture = <ItemPhoto src={photo.src} alt={title} category={category} state={photo.state} size="thumb" first={first} />;
 
   // Security has the text, so this tab need not keep it.
   useEffect(() => {
@@ -206,7 +208,14 @@ function Asked({ request, first, isNew, pending, onAskCancel }: AskedProps) {
       )}
       <div className="news-row">
         <div className="news-media">
-          <ItemPhoto src={photo.src} alt={title} category={category} state={photo.state} size="thumb" first={first} />
+          {/* While it waits the item is in the public list, so it has a page. */}
+          {waits ? (
+            <Link href={`/items/${refNo}`} className="news-photo" aria-label={`See ${title}, ${refNo}`}>
+              {picture}
+            </Link>
+          ) : (
+            picture
+          )}
         </div>
         <div className="news-head">
           <Badge tone={badge.tone}>{badge.label}</Badge>

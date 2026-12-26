@@ -27,3 +27,11 @@ export function forgetProofs(refNo?: string) {
     for (const key of keys) if (key?.startsWith(start)) sessionStorage.removeItem(key);
   }, undefined);
 }
+
+// A visitor has no My reports, so this browser remembers which items were asked for. Only the reference number: whoever
+// uses the same device sees no name, phone number or description.
+const ASKED = "mine-asked:";
+
+export const wasAsked = (refNo: string) => quietly(() => localStorage.getItem(ASKED + refNo) !== null, false);
+export const rememberAsked = (refNo: string) => quietly(() => localStorage.setItem(ASKED + refNo, "1"), undefined);
+export const forgetAsked = (refNo: string) => quietly(() => localStorage.removeItem(ASKED + refNo), undefined);

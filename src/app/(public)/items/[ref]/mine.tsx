@@ -1,7 +1,7 @@
 "use client";
 
 import { unstable_rethrow, useSearchParams } from "next/navigation";
-import { useActionState, useEffect, useRef, useState, useTransition, type FormEvent, type MouseEvent } from "react";
+import { useActionState, useEffect, useRef, useState, useSyncExternalStore, useTransition, type FormEvent, type MouseEvent } from "react";
 import Link from "@/components/link";
 import { OneLine } from "@/components/one-line";
 import { Alert } from "@/components/ui/alert";
@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { SECURITY_OFFICE } from "@/lib/places";
-import { forgetProofs, keepProof, readProof } from "@/lib/proof-draft";
+import { forgetAsked, forgetProofs, keepProof, readProof, rememberAsked, wasAsked } from "@/lib/proof-draft";
 import { focusAndGlide, glide } from "../../glide";
 import { askAsVisitor, askForItem, cancelRequest } from "./actions";
 import {
@@ -29,6 +29,12 @@ export interface OwnRequest {
   id: string;
   status: "open" | "ready" | "declined" | "cancelled" | "returned";
   proof: string;
+}
+
+/** Another tab may send it, or forget it. */
+function onStorage(changed: () => void) {
+  window.addEventListener("storage", changed);
+  return () => window.removeEventListener("storage", changed);
 }
 
 const onTouch = () => typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
@@ -69,7 +75,9 @@ export function Mine({ refNo, userId, request }: { refNo: string; userId: string
   const [confirmCancel, setConfirmCancel] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const active = request && (request.status === "open" || request.status === "ready") ? request : null;
-  const sent = visitor && ask.answer.sent;
+  const justSent = visitor && ask.answer.sent;
+  const asked = useSyncExternalStore(onStorage, () => visitor && wasAsked(refNo), () => false);
+  const sent = justSent || asked;
   const form = open && !active && !sent;
 
   // Not a new step in the history: Back goes to the list, also with the form open.
@@ -93,6 +101,7 @@ export function Mine({ refNo, userId, request }: { refNo: string; userId: string
     if (answer.sent) {
       window.history.replaceState(null, "", path);
       forgetProofs(refNo);
+      rememberAsked(refNo);
       focusAndGlide(box.current);
     } else if (answer.nameField) focusAndGlide(document.getElementById("mine-name"));
     else if (answer.phoneField) focusAndGlide(document.getElementById("mine-phone"));
@@ -163,11 +172,25 @@ export function Mine({ refNo, userId, request }: { refNo: string; userId: string
         </section>
       ) : sent ? (
         <section className="panel green" aria-labelledby="mine-title">
-          <h2 id="mine-title">Sent to security</h2>
+          <h2 id="mine-title">{justSent ? "Sent to security" : "You asked for this item"}</h2>
           <p>
             <OneLine>{`Go to the ${SECURITY_OFFICE}. Bring your ID and say ${refNo}.`}</OneLine>
           </p>
           <p className="hint">Security compares your words with the item, and may phone you.</p>
+          {!justSent && (
+            <div className="mine-undo">
+              <span>Was it somebody else?</span>
+              <Button
+                variant="plain"
+                onClick={() => {
+                  forgetAsked(refNo);
+                  showForm(true);
+                }}
+              >
+                Ask for it yourself
+              </Button>
+            </div>
+          )}
         </section>
       ) : form ? (
         <form {...ask.form} className="panel butter">
