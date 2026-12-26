@@ -7,6 +7,7 @@ import { Icon } from "@/components/icon";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { READY } from "./ready";
+import { enterSheet, leaveSheet, sheetIsOpen } from "./sheet-history";
 import { fitSize, readSize, stepSize, type Size } from "./size";
 import { addReady, ask, closeChat, getTalk, goToLogin, isThinking, letters, setDraft, subscribe, type HelpFailure, type HelpReply } from "./talk";
 
@@ -93,8 +94,13 @@ export function HelpPanel({ fresh, max }: { fresh: boolean; max: number }) {
     const sheet = matchMedia(SHEET);
     const show = () => {
       if (dialog.open) dialog.close();
-      if (sheet.matches) dialog.showModal();
-      else dialog.open = true; // show() would take the focus also when nobody pressed anything
+      if (sheet.matches) {
+        dialog.showModal();
+        enterSheet(closeChat);
+      } else {
+        dialog.open = true; // show() would take the focus also when nobody pressed anything
+        leaveSheet();
+      }
     };
     show();
     if (sheet.matches) title.current!.focus();
@@ -102,6 +108,7 @@ export function HelpPanel({ fresh, max }: { fresh: boolean; max: number }) {
     sheet.addEventListener("change", show);
     return () => {
       sheet.removeEventListener("change", show);
+      leaveSheet();
       dialog.close();
     };
   }, [fresh]);
@@ -210,6 +217,15 @@ export function HelpPanel({ fresh, max }: { fresh: boolean; max: number }) {
   const leave = () => {
     if (asSheet()) closeChat();
   };
+  // go() lets the page that opens take the place of the sheet in the history.
+  const follow = (close: () => void) => (event: MouseEvent<HTMLAnchorElement>) => {
+    const newTab = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
+    if (sheetIsOpen() && !newTab) {
+      if (event.currentTarget.href === location.href) event.preventDefault(); // the page behind the sheet
+      else if (!navigator.onLine) return; // the link says it and stays here
+    }
+    close();
+  };
   const more = turns.length > 0 && (
     <button
       type="button"
@@ -286,7 +302,7 @@ export function HelpPanel({ fresh, max }: { fresh: boolean; max: number }) {
                       typeof part === "string" ? (
                         part
                       ) : (
-                        <Link key={i} href={part.href} onClick={leave}>
+                        <Link key={i} href={part.href} onClick={follow(leave)}>
                           {part.text}
                         </Link>
                       )
@@ -324,7 +340,7 @@ export function HelpPanel({ fresh, max }: { fresh: boolean; max: number }) {
                 {failed === "login" && (
                   <>
                     {" "}
-                    <Link href={login} onClick={goToLogin}>
+                    <Link href={login} onClick={follow(goToLogin)}>
                       Log in
                     </Link>
                   </>
@@ -334,7 +350,7 @@ export function HelpPanel({ fresh, max }: { fresh: boolean; max: number }) {
           )}
           {!userId && more}
           {userId === null && (
-            <Button href={login} variant="secondary" onClick={goToLogin}>
+            <Button href={login} variant="secondary" onClick={follow(goToLogin)}>
               Log in to ask your own question
             </Button>
           )}
@@ -390,7 +406,7 @@ export function HelpPanel({ fresh, max }: { fresh: boolean; max: number }) {
           )}
           <p className="hint">
             AI can be wrong. This chat is gone after a reload or log out.{" "}
-            <Link href="/privacy" onClick={leave}>
+            <Link href="/privacy" onClick={follow(leave)}>
               Privacy
             </Link>
           </p>

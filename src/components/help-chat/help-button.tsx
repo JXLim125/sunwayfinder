@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { say } from "@/app/logout/logout-note";
 import type { HelpPanel } from "./panel";
+import { leaveSheet } from "./sheet-history";
 import { closeChat, getTalk, openChat, setUser, subscribe } from "./talk";
 import "./help-chat.css";
 
@@ -53,7 +54,10 @@ export function HelpButton({ who, max }: { who: Promise<string | null>; max: num
   const wasOpen = useRef(false);
   // "Page not found" has the button too, and inside a public or student page, which has it already, before its <main>.
   const [spare, setSpare] = useState(false);
-  useEffect(() => setSpare(button.current?.closest("main") != null), []);
+  useEffect(() => {
+    setSpare(button.current?.closest("main") != null);
+    if (!getTalk().open) leaveSheet();
+  }, []);
 
   useEffect(() => {
     let here = true;

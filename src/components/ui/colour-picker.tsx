@@ -14,6 +14,9 @@ export interface ColourPickerProps {
   value?: string[];
   defaultValue?: string[];
   onChange?: (colours: string[]) => void;
+  /** The text of a colour that is typed and not added yet. */
+  defaultTyped?: string;
+  onTyped?: (typed: string) => void;
   max?: number;
   error?: string;
 }
@@ -48,12 +51,14 @@ export function ColourPicker({
   value,
   defaultValue = [],
   onChange,
+  defaultTyped = "",
+  onTyped,
   max = 5,
   error,
 }: ColourPickerProps) {
   const frameRef = useRef<HTMLFieldSetElement>(null);
   const [colours, setColours] = useValue(frameRef, value, defaultValue, onChange);
-  const [typed, setTyped] = useState("");
+  const [typed, setTyped] = useValue(frameRef, undefined, defaultTyped, onTyped);
   const [problem, setProblem] = useState("");
   const words = legend ?? `Colours (up to ${max})`;
   const field = useField({ id, label: words, error });

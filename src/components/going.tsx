@@ -14,6 +14,7 @@ import {
   type ComponentType,
   type ReactNode,
 } from "react";
+import { sheetIsOpen } from "./help-chat/sheet-history";
 import { openAtTop, wantTop } from "./to-top";
 
 interface Target {
@@ -65,7 +66,7 @@ export function GoingProvider({ children }: { children: ReactNode }) {
       // Past the router, which would take it for a finished change; it fills in the entry when the page is there. A
       // second press while the first page is on the way takes its place.
       if (url.href !== location.href) {
-        History.prototype[dataset.busy === undefined ? "pushState" : "replaceState"].call(history, {}, "", url);
+        History.prototype[dataset.busy === undefined && !sheetIsOpen() ? "pushState" : "replaceState"].call(history, {}, "", url);
       }
       startTransition(() => show({ href, path: url.pathname, pressed, y: window.scrollY }));
     },

@@ -2,9 +2,9 @@
 
 import { useEffect } from "react";
 import { useFormStatus } from "react-dom";
-import { forgetLastFind } from "@/app/(member)/find/find-memory";
 import { Button } from "@/components/ui/button";
 import { forgetProofs } from "@/lib/proof-draft";
+import { forgetTabMemories } from "@/lib/tab-memory";
 import { logOut } from "./actions";
 import { keepLoggedOut } from "./kept-note";
 import { say, sayKept } from "./logout-note";
@@ -27,7 +27,7 @@ export function LogoutButton({ desk = false, className = "" }: { desk?: boolean;
         return;
       }
       forgetProofs();
-      forgetLastFind();
+      forgetTabMemories();
       // Not said here: the hosted site loads a whole new document, which says it, and then it would come twice.
       keepLoggedOut();
       throw answer;

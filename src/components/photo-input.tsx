@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type ChangeEvent } from "react";
 import { Button, type ButtonVariant } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Icon } from "./icon";
@@ -20,8 +20,12 @@ export interface PhotoInputProps {
   required?: boolean;
   disabled?: boolean;
   capture?: "user" | "environment";
-  /** `preview` is an address of the photo that is good until the next change. */
-  onChange?: (file: File | null, preview: string | null) => void;
+  /** A photo to start with, e.g. from an earlier visit. Its preview URL is made fresh on mount. */
+  initialFile?: File | null;
+  /** The photo that was chosen, shrunk, or null when it was removed. */
+  onChange?: (file: File | null) => void;
+  /** An address of the photo that is good until the next change. */
+  onPreview?: (preview: string | null) => void;
   /** Why the chosen photo cannot be used. */
   onProblem?: (problem: string | null) => void;
   /** True while the photo is shrunk. */
@@ -214,7 +218,9 @@ export function PhotoInput({
   required,
   disabled,
   capture,
+  initialFile = null,
   onChange,
+  onPreview,
   onBusy,
   compact,
   variant = "secondary",
@@ -227,17 +233,34 @@ export function PhotoInput({
   const holdRef = useRef<ReturnType<typeof holdSubmit> | null>(null);
   const readyRef = useRef(false);
 
+  const [file, setFile] = useState<File | null>(initialFile);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
   const [processing, setProcessing] = useState(false);
 
+  const notifyPreview = useEffectEvent((url: string | null) => onPreview?.(url));
+
+  // Make a fresh object URL for the active file and revoke it on change or unmount.
   useEffect(() => {
+    if (!file) {
+      setPreviewUrl(null);
+      notifyPreview(null);
+      return;
+    }
+    // The form posts what is in the field: the shrunk photo, or one from an earlier visit.
+    const input = getFileInput();
+    if (input && typeof DataTransfer !== "undefined") {
+      const dt = new DataTransfer();
+      dt.items.add(file);
+      input.files = dt.files;
+    }
+    const nextUrl = URL.createObjectURL(file);
+    setPreviewUrl(nextUrl);
+    notifyPreview(nextUrl);
     return () => {
-      if (previewUrl) {
-        URL.revokeObjectURL(previewUrl);
-      }
+      URL.revokeObjectURL(nextUrl);
     };
-  }, [previewUrl]);
+  }, [file]);
 
   useEffect(() => {
     const form = getFileInput()?.form;
@@ -282,7 +305,7 @@ export function PhotoInput({
     if (input) {
       input.value = "";
     }
-    setPreviewUrl(null);
+    setFile(null);
   }
 
   async function handleChange(event: ChangeEvent<HTMLInputElement>) {
@@ -295,9 +318,9 @@ export function PhotoInput({
     readyRef.current = false;
 
     if (!selected) {
-      setPreviewUrl(null);
+      setFile(null);
       changeProcessing(false);
-      onChange?.(null, null);
+      onChange?.(null);
       return;
     }
 
@@ -308,23 +331,16 @@ export function PhotoInput({
         return;
       }
 
-      if (typeof DataTransfer !== "undefined") {
-        const dt = new DataTransfer();
-        dt.items.add(shrunk);
-        input.files = dt.files;
-      }
-
-      const nextUrl = URL.createObjectURL(shrunk);
-      setPreviewUrl(nextUrl);
+      setFile(shrunk);
       readyRef.current = true;
-      onChange?.(shrunk, nextUrl);
+      onChange?.(shrunk);
     } catch (err) {
       if (currentRequest !== requestIdRef.current) {
         return;
       }
       clearInput();
       showProblem(photoProblem(selected, err));
-      onChange?.(null, null);
+      onChange?.(null);
     } finally {
       if (currentRequest === requestIdRef.current) {
         changeProcessing(false);
@@ -338,7 +354,7 @@ export function PhotoInput({
     showProblem(null);
     readyRef.current = false;
     changeProcessing(false);
-    onChange?.(null, null);
+    onChange?.(null);
     (compact ? document.getElementById(id ?? "") : getFileInput())?.focus({ preventScroll: true });
   }
 

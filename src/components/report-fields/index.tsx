@@ -86,6 +86,15 @@ export interface ReportEdit {
   back: string;
 }
 
+export interface ReportDraft {
+  values: ReportValues;
+  photo: File | null;
+  /** Typed as another colour, and not added yet. */
+  colourTyped: string;
+  /** The `startWith` of the form that held it. */
+  startWith: ReportKind | null;
+}
+
 export interface ReportFormProps<Saved extends { ok: true }> {
   today: string;
   fill: (formData: FormData) => Promise<FillResult>;
@@ -95,6 +104,10 @@ export interface ReportFormProps<Saved extends { ok: true }> {
   startWith?: ReportKind | null;
   submitLabel?: string;
   edit?: ReportEdit;
+  /** What to start with, from an earlier visit. Not together with `edit`. */
+  draft?: ReportDraft | null;
+  /** Every change of what the form holds: typed, picked, or filled in by the AI. */
+  onDraftChange?: (draft: ReportDraft) => void;
   children?: (form: { category: Category | ""; itemName: string; errors: ReportFieldErrors }) => ReactNode;
 }
 
@@ -115,18 +128,34 @@ export function ReportForm<Saved extends { ok: true }>({
   startWith = null,
   submitLabel,
   edit,
+  draft,
+  onDraftChange,
   children,
 }: ReportFormProps<Saved>) {
   const formRef = useRef<HTMLFormElement>(null);
-  const [values, setValues] = useState<ReportValues>(() => edit?.values ?? emptyReport(today, onlyKind ?? startWith));
+  const [values, setValues] = useState<ReportValues>(
+    () =>
+      edit?.values ??
+      (draft && {
+        ...draft.values,
+        // A link that says lost or found wins, but not when the form came from it already: then the person changed it.
+        ...(startWith && startWith !== draft.startWith && { kind: startWith, kindChosen: true }),
+      }) ??
+      emptyReport(today, onlyKind ?? startWith)
+  );
   const { sentence, category, itemName, colours, brand, place, room, date, description } = values;
   const kind = onlyKind ?? (values.kind || null);
-  const set = (patch: Partial<ReportValues>) => setValues((now) => ({ ...now, ...patch }));
-  // For the AI answer, which comes seconds later: what the user chose in the meantime counts too.
-  const latest = useRef(values);
-  useEffect(() => {
-    latest.current = values;
-  }, [values]);
+  // All that the form holds, at once: the AI answer comes seconds later, and what was chosen meanwhile counts too.
+  const held = useRef<ReportDraft>({ values, photo: draft?.photo ?? null, colourTyped: draft?.colourTyped ?? "", startWith });
+  const hold = (patch: Partial<ReportDraft>) => {
+    held.current = { ...held.current, ...patch };
+    onDraftChange?.(held.current);
+  };
+  const set = (patch: Partial<ReportValues>) => {
+    const next = { ...held.current.values, ...patch };
+    setValues(next);
+    hold({ values: next });
+  };
 
   /** An address of the new photo, for its preview. */
   const [photo, setPhoto] = useState<string | null>(null);
@@ -178,8 +207,8 @@ export function ReportForm<Saved extends { ok: true }>({
   const [fillRounds, setFillRounds] = useState<Partial<Record<keyof ReportValues, number>>>({});
 
   function applyDraft(read: FormDraft) {
-    const next = filledByAi(read, latest.current);
-    const guessed = !read.date_given && !latest.current.dateChosen;
+    const next = filledByAi(read, held.current.values);
+    const guessed = !read.date_given && !held.current.values.dateChosen;
     set(next);
     setFillRounds((now) => ({
       ...now,
@@ -224,7 +253,7 @@ export function ReportForm<Saved extends { ok: true }>({
       applyDraft(result.draft);
       setFormError(null);
       setFilledFrom(source);
-      const known = onlyKind || latest.current.kindChosen || result.draft.kind;
+      const known = onlyKind || held.current.values.kindChosen || result.draft.kind;
       setFieldErrors(known ? {} : { kind: "Choose whether you lost or found the item." });
       setFocusTarget({ id: known ? "report-ai-notices" : "report-kind" });
     });
@@ -556,8 +585,10 @@ export function ReportForm<Saved extends { ok: true }>({
               hint={photoUse(kind)}
               removeLabel={photoThere ? "Keep the old photo" : undefined}
               error={fieldErrors.photo}
-              onChange={(_file, preview) => {
-                setPhoto(preview);
+              initialFile={draft?.photo}
+              onPreview={setPhoto}
+              onChange={(file) => {
+                hold({ photo: file });
                 clearFieldError("photo");
                 setAiError(null);
               }}
@@ -574,6 +605,8 @@ export function ReportForm<Saved extends { ok: true }>({
                 set({ colours: next });
                 clearFieldError("colours");
               }}
+              defaultTyped={draft?.colourTyped}
+              onTyped={(colourTyped) => hold({ colourTyped })}
               max={MAX_COLOURS}
               error={fieldErrors.colours}
             />

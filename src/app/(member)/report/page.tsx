@@ -11,7 +11,7 @@ interface ReportPageProps {
 }
 
 export default async function ReportPage({ searchParams }: ReportPageProps) {
-  await requireMember();
+  const { id } = await requireMember();
   const params = await searchParams;
   const rawKind = Array.isArray(params.kind) ? params.kind[0] : params.kind;
   const startWith: ReportKind | null =
@@ -21,7 +21,7 @@ export default async function ReportPage({ searchParams }: ReportPageProps) {
     <div className="wrap mid">
       <ReportHead />
       <div className="arrive">
-        <ReportFlow today={todayInKualaLumpur()} startWith={startWith} />
+        <ReportFlow today={todayInKualaLumpur()} startWith={startWith} userId={id} />
       </div>
     </div>
   );

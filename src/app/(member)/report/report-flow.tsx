@@ -12,11 +12,24 @@ import { Card } from "@/components/ui/card";
 import { LostMatchesPanel } from "../lost-matches-panel";
 import { HandInSteps } from "../next-steps";
 import { fillReportAction, submitReportAction } from "./actions";
+import { forgetReportDraft, keepReportDraft, openReportDraft, readReportDraft } from "./report-memory";
 
 /** The form, and after it what to do next. */
-export function ReportFlow({ today, startWith }: { today: string; startWith: ReportKind | null }) {
+export function ReportFlow({
+  today,
+  startWith,
+  userId,
+}: {
+  today: string;
+  startWith: ReportKind | null;
+  userId: string;
+}) {
   const [saved, setSaved] = useState<SavedReport | null>(null);
   const [again, setAgain] = useState(false);
+  const [draft] = useState(() => readReportDraft(userId));
+  // A new object for each empty form. State, not a ref: a late answer still holds the one of its own form.
+  const [form, setForm] = useState<object>(() => ({}));
+  useEffect(() => openReportDraft(form), [form]);
 
   // It stays when the form and the answer change places, so the focus and the glide have where to go.
   const top = useRef<HTMLDivElement>(null);
@@ -30,6 +43,7 @@ export function ReportFlow({ today, startWith }: { today: string; startWith: Rep
             calmClose(() => {
               setSaved(null);
               setAgain(true);
+              setForm({});
             }, top.current)
           }
         />
@@ -37,9 +51,14 @@ export function ReportFlow({ today, startWith }: { today: string; startWith: Rep
         <ReportForm
           today={today}
           startWith={again ? null : startWith}
+          draft={again ? null : draft}
+          onDraftChange={(next) => keepReportDraft(form, userId, next)}
           fill={fillReportAction}
           submit={submitReportAction}
-          onSaved={(report) => calmClose(() => setSaved(report), top.current)}
+          onSaved={(report) => {
+            forgetReportDraft();
+            calmClose(() => setSaved(report), top.current);
+          }}
         />
       )}
     </div>
