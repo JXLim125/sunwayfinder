@@ -358,7 +358,8 @@ dialog .row .btn{flex:1 1 auto}
 .sk-row span{flex:1}
 :is(.green,.cabinet,.cab) .sk{background:var(--green-2)}
 /* ItemPhoto: the photo, or the drawing with the words that say why there is none */
-.iph{position:relative;overflow:hidden;border:3px solid var(--ink);border-radius:22px;background:var(--sky);color:var(--ink)}
+/* isolation: the z-index of the photo stays inside, so the link of a whole card (.cubbies h3 a::after) lies over it */
+.iph{position:relative;isolation:isolate;overflow:hidden;border:3px solid var(--ink);border-radius:22px;background:var(--sky);color:var(--ink)}
 .iph:not(.loaded):not(.drawn){background:var(--card)}
 :is(.green,.cabinet,.cab) .iph:not(.loaded):not(.drawn){background:var(--green)}
 .iph:not(.loaded):not(.drawn)::before{content:"";position:absolute;inset:0;background:var(--line);animation:wait 1.2s ease-in-out infinite alternate;pointer-events:none}

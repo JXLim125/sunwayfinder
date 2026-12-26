@@ -24,7 +24,7 @@ export default function PrivacyPage() {
         <li>For “This is mine” without a login, also the network address. It is only for the limits. It is used for one day, and erased when a later visitor sends one.</li>
       </ul>
       <p>
-        A photo you use in “Find my item” is not stored. The site uses cookies only to keep you logged in, and to log you out 12 hours after you last used it. There are no
+        A photo you use in “Find my item” is not stored. The site uses cookies only to keep you logged in, and to log you out 12 hours after you last used it. After “This is mine” without a login, your browser remembers the reference number of the item, so that its page can show it again. There are no
         advertisements and no tracking.
       </p>
 

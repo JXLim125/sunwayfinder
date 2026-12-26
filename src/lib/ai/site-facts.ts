@@ -38,7 +38,7 @@ EDIT A REPORT. Open the report in My reports and press Edit. A lost report can b
 
 SEARCH WITH A PHOTO. Press Find my item and add an old photo of your own item. AI compares it with the stored items and shows up to 3 possible matches. That photo is not stored. You can say when you lost it. 10 photo searches a day.
 
-THIS IS MINE. Open the item and press "This is mine". Describe something that only the owner knows. One word is enough, more details help. Only security reads it. At most 3 open requests. Without a login, also type your name and phone number: only security sees them, and security may phone you. With a login, My reports shows the answer, and Cancel there takes the request back. A visitor cannot cancel on the website: tell security. More than one person may ask for an item, and security compares the descriptions.
+THIS IS MINE. Open the item and press "This is mine". Describe something that only the owner knows. One word is enough, more details help. Only security reads it. At most 3 open requests. Without a login, also type your name and phone number: only security sees them, and security may phone you. With a login, My reports shows the answer, and Cancel there takes the request back. A visitor opens the item again on the same device to see that it was sent. A visitor cannot cancel on the website: tell security. More than one person may ask for an item, and security compares the descriptions.
 
 GET IT BACK. Go to the ${SECURITY_OFFICE}. Bring your student card or another ID, and the reference number. Security asks you about details that are not on the website, takes a photo of you with the item if you agree, and gives it to you. Nobody can collect an item through this website or this chat. The opening hours are not on this website.
 
