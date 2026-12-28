@@ -83,8 +83,6 @@ All of them use the Claude API. The limits are for one person and one day, and t
 - When a limit is reached, people can still fill in the form by hand and search by words. A photo that was not checked stays blurred.
 - Possible matches by words, for lost reports and for security, need no AI call and have no limit.
 
-<img src="docs/screenshots/report-ai.png" alt="Report form that AI filled in" width="450">
-
 ### What happens to a photo
 
 This happens to the photo of a found item before the public sees it:
@@ -110,16 +108,6 @@ flowchart TD
 - **Blurred as a whole:** loose money, every photo where AI is not sure, and a card on which AI covered nothing.
 - **Visible:** faces and keys stay visible, so that the owner can recognise the item. This includes the face photo on an ID card.
 - Staff can hide a photo. Only staff see the original, and History records each time somebody opens it.
-
-## More screenshots
-
-Photo search with possible matches:
-
-<img src="docs/screenshots/find-matches.png" alt="Find my item with possible matches for a photo" width="550">
-
-The staff page of an item:
-
-<img src="docs/screenshots/staff-item.png" alt="Staff page of an item" width="800">
 
 ## Privacy and security
 
@@ -161,7 +149,7 @@ flowchart TD
 | `src/proxy.ts` | keeps the public and the staff site apart |
 | `public` | the pictures and icons |
 | `supabase` | the database: tables, rules and functions, and the script for the sample accounts |
-| `docs/screenshots` | the pictures on this page |
+| `docs/screenshots` | the picture on this page |
 
 ## Run it
 
