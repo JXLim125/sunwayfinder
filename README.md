@@ -50,12 +50,12 @@ flowchart TD
     L["Someone loses an item"] --> LR["Lost report, or a search by words or photo"]
     P --> M{"Possible match?"}
     LR --> M
+    M -- "yes" --> C["This is mine: describe what only the owner knows"]
     M -- "not yet" --> W["The report stays open. Opening it compares again"]
     W --> M
-    M -- "yes" --> C["This is mine: describe what only the owner knows"]
     C --> A{"Does security agree?"}
-    A -- "no" --> X["Request declined. The item stays in the list"]
     A -- "yes" --> K["Item is kept for this person"]
+    A -- "no" --> X["Request declined. The item stays in the list"]
     K --> R["Owner comes with an ID and answers questions"]
     R --> G["Item is given back and recorded in History"]
 ```
@@ -95,16 +95,15 @@ flowchart TD
     B --> Q{"Loose money?"}
     Q -- "no" --> AI["AI marks what is private. The site paints it black"]
     AI --> L{"AI looks again: all covered?"}
-    L -- "not sure, first time" --> T["Wider black shapes"]
-    T --> L
     L -- "yes" --> V["Covered photo"]
-    L -- "still not sure" --> Z["Photo stays blurred"]
+    L -- "not sure" --> Z["Photo stays blurred"]
     Q -- "yes" --> Z
     V --> P["Public when security has the item"]
     Z --> P
 ```
 
 - **Covered:** writing on cards, such as names, numbers and bar codes. Screens with messages or other private content. Written names, addresses and phone numbers. Money in an open wallet.
+- When AI is not sure after it looked again, the site makes the black shapes wider and AI looks one more time.
 - **Blurred as a whole:** loose money, every photo where AI is not sure, and a card on which AI covered nothing.
 - **Visible:** faces and keys stay visible, so that the owner can recognise the item. This includes the face photo on an ID card.
 - Staff can hide a photo. Only staff see the original, and History records each time somebody opens it.
@@ -137,6 +136,7 @@ flowchart TD
     S --> N
     N --> D["Supabase: database, logins, photos"]
     N --> C["Claude API: reads text and photos"]
+    C ~~~ D
 ```
 
 ## Folders
@@ -149,6 +149,7 @@ flowchart TD
 | `src/proxy.ts` | keeps the public and the staff site apart |
 | `public` | the pictures and icons |
 | `supabase` | the database: tables, rules and functions, and the script for the sample accounts |
+| `tests` | the automated tests of `npm test` |
 | `docs/screenshots` | the picture on this page |
 
 ## Run it
@@ -177,15 +178,13 @@ These five are enough for `npm run dev`. A hosted site needs three more, which a
 | `PUBLIC_SITE_URL` | the full address of the public site, for links from the staff site |
 | `STAFF_SITE_URL` | the full address of the staff site, for the link that staff see on the public site |
 
-`npm run build` and then `npm run typecheck` check the code. The build comes first, because it makes some of the types.
+`npm run build` and then `npm run typecheck` check the code. The build comes first, because it makes some of the types. `npm test` runs automated tests of some main rules of the code, such as covering private details in photos, without the database or AI.
 
 ## Limits of the project
 
 - It has sample data and sample accounts. There is no sign-up and no connection to the student system of the university.
 - It sends no emails and no phone messages. News is only in My reports, and a visitor gets none. Security may phone a visitor.
-- There is no automated test suite.
 - AI can be wrong. A match is only a possible match, and AI can miss something private in a photo.
 - Matching by words compares only the newest 500 stored items or open lost reports.
 - The site is in English. The list of places and the maps are only for this campus.
-- One report is for one item. A photo can be a JPEG, PNG or WebP file.
 - Old items and reports are not deleted by themselves.

@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
+    "test": "tsx --conditions=react-server --test tests/*.test.ts",
     "accounts": "tsx --conditions=react-server --env-file=.env.local supabase/create-accounts.ts"
   },
   "dependencies": {

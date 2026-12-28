@@ -3,3 +3,6 @@
 accounts.local.md
 .next
 node_modules
+
+# The tests run on GitHub, the hosted site does not need them
+tests
