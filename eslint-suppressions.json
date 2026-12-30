@@ -1,0 +1,47 @@
+{
+  "src/app/(staff)/staff/queries.ts": {
+    "no-warning-comments": {
+      "count": 1
+    }
+  },
+  "src/app/api/live/route.ts": {
+    "no-warning-comments": {
+      "count": 1
+    }
+  },
+  "src/app/login/actions.ts": {
+    "no-warning-comments": {
+      "count": 1
+    }
+  },
+  "src/components/campus-map/view.ts": {
+    "no-warning-comments": {
+      "count": 1
+    }
+  },
+  "src/components/photo-input.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/components/report-fields/index.tsx": {
+    "react-hooks/refs": {
+      "count": 1
+    }
+  },
+  "src/lib/ai/likely.ts": {
+    "no-warning-comments": {
+      "count": 1
+    }
+  },
+  "src/lib/photo-check.ts": {
+    "no-warning-comments": {
+      "count": 1
+    }
+  },
+  "src/lib/photos/limit.ts": {
+    "no-warning-comments": {
+      "count": 1
+    }
+  }
+}

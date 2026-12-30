@@ -6,8 +6,10 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --conditions=react-server --test tests/*.test.ts",
+    "test": "tsx --conditions=react-server --test --test-timeout=60000 --test-force-exit tests/*.test.ts",
+    "check": "npm run lint && npm test && npm run build && npm run typecheck",
     "accounts": "tsx --conditions=react-server --env-file=.env.local supabase/create-accounts.ts"
   },
   "dependencies": {
@@ -26,6 +28,8 @@
     "@types/node": "^24.19.5",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "eslint": "^10.17.0",
+    "eslint-config-next": "16.5.3",
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.16",
     "typescript": "^5"

@@ -47,7 +47,7 @@ export function HeaderBar({ name, desk = false, deskLink, beside = [] }: HeaderB
       </Suspense>
       <div className={member ? `wrap ${TWO_LINES.wrap} ${deskLink ? WIDER.wrap : ""}` : "wrap"}>
         <Logo href="/" />
-        <NavMenu links={apart ? NAV_LINKS.slice(0, 1) : NAV_LINKS} unread={member ? unread : 0} member={member} className={member ? `${TWO_LINES.nav} ${deskLink ? WIDER.nav : ""}` : undefined} />
+        <NavMenu links={member ? NAV_LINKS : NAV_LINKS.slice(0, 1)} unread={member ? unread : 0} member={member} className={member ? `${TWO_LINES.nav} ${deskLink ? WIDER.nav : ""}` : undefined} />
         {member && deskLink && (
           // A new tab, so each site keeps its own tab (staff-frame.tsx does the same). On a phone an icon beside Log out
           // (.desk in globals.css). The label says the new tab.

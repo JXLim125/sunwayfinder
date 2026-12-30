@@ -6,9 +6,8 @@ export interface NavLink {
 }
 
 /**
- * The menu of the site header. A visitor has it whole on a phone, and only Home on a computer (globals.css): the other
- * pages send to Log in and back. The staff area has its own menu (staff-frame.tsx). Every browser gets this file, so the
- * way to the staff area is not in it: site-header.tsx sends that link to staff only.
+ * Home stands first: header-bar.tsx takes it alone for a visitor (hidden under 700 px in globals.css).
+ * Every browser gets this file, so the way to the staff area is not in it: site-header.tsx sends that link to staff only.
  */
 export const NAV_LINKS: (NavLink & { icon: IconName })[] = [
   { href: "/", label: "Home", icon: "home" },

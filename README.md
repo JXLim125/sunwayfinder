@@ -154,7 +154,7 @@ flowchart TD
 
 ## Run it
 
-You need Node.js 22 or later, a Supabase project and a Claude API key.
+You need Node.js 22.15 or later, a Supabase project and a Claude API key.
 
 1. `npm install`
 2. Copy `.env.example` to `.env.local` and fill it in. Never commit that file.
@@ -178,7 +178,7 @@ These five are enough for `npm run dev`. A hosted site needs three more, which a
 | `PUBLIC_SITE_URL` | the full address of the public site, for links from the staff site |
 | `STAFF_SITE_URL` | the full address of the staff site, for the link that staff see on the public site |
 
-`npm run build` and then `npm run typecheck` check the code. The build comes first, because it makes some of the types. `npm test` runs automated tests of some main rules of the code, such as covering private details in photos, without the database or AI.
+`npm run check` checks everything: the code rules, the tests, the build and the types, in this order. The build comes before the types, because it makes some of them. After `git config core.hooksPath .githooks`, it runs by itself before each push. `npm test` alone runs automated tests of some main rules of the code, such as covering private details in photos, without the database or AI.
 
 ## Limits of the project
 

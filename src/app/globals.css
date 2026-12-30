@@ -279,10 +279,11 @@ dialog .row .btn{flex:1 1 auto}
 /* 44 px to press, over the gap to Log out */
 @media(max-width:699.98px){.top .desk{display:grid;place-items:center;width:44px;height:44px;margin-right:-8px;border-radius:12px;font-size:0}
   .top .desk::before{content:"";width:24px;height:24px;background:currentColor;mask:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M4 4v16M20 4v16M4 10h16M4 17h16M7.5 6.5v3.5M11 5.5v4.5M14 13v4M17 12v5'/></svg>") center/24px no-repeat}}
-/* On a phone the menu is a bar at the thumb. One butter field stands under the current page and glides to the next: --at
-   is its column. On an item, on Privacy or on Log in no link is the current one. */
+/* On a phone, after login, the menu is a bar at the thumb. --at is the column of the butter field; on an item or Privacy none is current. */
 @media(max-width:699.98px){
+  :root:has(.top.public){--tabs:0px}
   .top nav{--at:0;position:fixed;z-index:5;inset:auto 0 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));height:calc(var(--tabs) + env(safe-area-inset-bottom));padding:6px 8px calc(6px + env(safe-area-inset-bottom));border:solid var(--ink);border-width:3px 0 0;background:var(--card)}
+  .top.public nav{display:none}
   .top nav a{position:relative;display:grid;justify-items:center;align-content:center;gap:2px;min-width:0;border-radius:16px;font-size:.8125rem;font-weight:500;line-height:1.15;text-align:center;text-decoration:none}
   .top nav a[aria-current]{font-weight:600}
   .top nav a:focus-visible{outline-offset:-3px}
@@ -607,8 +608,6 @@ figure img{width:100%;border:1.5px solid var(--ink);border-radius:16px;object-fi
   .top nav{display:flex;flex-wrap:wrap;margin-left:auto;gap:4px}.top .btn,.top .out,.top .desk{margin-left:0}
   .top nav a,.top .desk{display:inline-flex;align-items:center;min-height:44px;padding:0 11px;border-radius:12px;text-decoration:none;font-weight:500;white-space:nowrap}
   .top nav a[aria-current]{background:var(--mint)}.top nav .ic{display:none}
-  /* A visitor: only Home, beside Log in */
-  .top.public nav a:not(:first-child){display:none}
   .new-n{position:relative}.new-n b{top:-1.4rem;left:1px}
   .hero{padding-top:52px}.hero h1{font-size:clamp(4.5rem,9vw,6.5rem)}.hero p{font-size:1.1875rem;margin-top:24px}
   #find{margin-top:32px;padding-left:20px;gap:12px}#find input{font-size:1.125rem}#find .btn{padding-inline:20px}
