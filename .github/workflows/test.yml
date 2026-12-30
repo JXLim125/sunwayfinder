@@ -18,11 +18,6 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm test
-      - run: npm run build
-        env:
-          # Made-up values: the build talks to nothing.
-          NEXT_PUBLIC_SUPABASE_URL: https://example.invalid
-          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: not-a-real-key
-      # After the build, which makes some of the types.
-      - run: npm run typecheck
+      - run: npx playwright install --with-deps chromium
+      # The same check as before a push. Its browser tests build the site with made-up values, so it needs no secret.
+      - run: npm run check

@@ -10,12 +10,17 @@ import { MAX_QUERY, type PublicQuery } from "../public-query";
 export function Hero({ query, onSearch }: { query: PublicQuery; onSearch: (q: string) => void }) {
   const { q, category, page } = query;
   const form = useRef<HTMLFormElement>(null);
+  const list = `${q}\n${category}\n${page}`;
+  const shown = useRef(list);
 
   // The field shows the search of the list, also when a category, a page or Back changes the list while other text stands
-  // there. It runs at the press and not again when the list comes, so the person may type on in the meantime.
+  // there. It runs at the press and not again when the list comes, so the person may type on in the meantime. Not at the
+  // start either: on a slow phone the person may have typed before the page was ready.
   useEffect(() => {
+    if (shown.current === list) return;
+    shown.current = list;
     (form.current!.elements.namedItem("q") as HTMLInputElement).value = q;
-  }, [q, category, page]);
+  }, [list, q]);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
