@@ -1,0 +1,10 @@
+# The ZIP of GitHub holds the website only. `git clone` brings these files too.
+/.gitattributes export-ignore
+/.githooks export-ignore
+/.github export-ignore
+/.vercelignore export-ignore
+/eslint-suppressions.json export-ignore
+/eslint.config.mjs export-ignore
+/playwright.config.ts export-ignore
+/tests export-ignore
+/vercel.json export-ignore

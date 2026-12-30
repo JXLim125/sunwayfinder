@@ -7,7 +7,7 @@ A lost and found website for a campus, with AI. Final year project.
 
 All people, items and reports on it are sample data. It is not an official Sunway service.
 
-<img src="docs/screenshots/home.png" alt="Home page with the search and the found items" width="800">
+<img src="docs/screenshots/home.png" alt="Home page with the search and the categories" width="800">
 
 ## What it does
 
@@ -178,7 +178,7 @@ These five are enough for `npm run dev`. A hosted site needs three more, which a
 | `PUBLIC_SITE_URL` | the full address of the public site, for links from the staff site |
 | `STAFF_SITE_URL` | the full address of the staff site, for the link that staff see on the public site |
 
-`npm run check` checks everything: the code rules, the tests, the build, the browser tests and the types, in this order. The build comes before the types, because it makes some of them. After `git config core.hooksPath .githooks`, it runs by itself before each push. The browser tests need their browser: run `npx playwright install chromium` one time, and again when the check asks for it. A robot browser then opens the public site and the staff site on this computer and tries the main things that a visitor, a student, security and an admin do. For that, the site is built with a made-up address and talks to a small stand-in with made-up people and items (`tests/browser`), never to Supabase or AI. That build works only for these tests, so run `npm run build` before `npm start`. `npm test` alone runs automated tests of some main rules of the code, such as covering private details in photos, without the database or AI.
+The ZIP file of GitHub holds the website only. The tests come with `git clone`, so `npm run check` and `npm test` work only there. `npm run check` checks everything: the code rules, the tests, the build, the browser tests and the types, in this order. The build comes before the types, because it makes some of them. After `git config core.hooksPath .githooks`, it runs by itself before each push. The browser tests need their browser: run `npx playwright install chromium` one time, and again when the check asks for it. A robot browser then opens the public site and the staff site on this computer and tries the main things that a visitor, a student, security and an admin do. For that, the site is built with a made-up address and talks to a small stand-in with made-up people and items (`tests/browser`), never to Supabase or AI. That build works only for these tests, so run `npm run build` before `npm start`. `npm test` alone runs automated tests of some main rules of the code, such as covering private details in photos, without the database or AI.
 
 ## Limits of the project
 
