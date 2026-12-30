@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { ADMIN, PASSWORD, SECURITY, STUDENT, type Person } from "./made-up";
-import { PUBLIC_SITE, STAFF_SITE } from "./settings";
+import { PUBLIC_SITE, STAFF_SITE } from "../../demo/settings";
 
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
 const COMPUTER = { viewport: { width: 1280, height: 800 } };

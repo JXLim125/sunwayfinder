@@ -12,7 +12,7 @@ export const ACCOUNTS: { loginId: string; fullName: string; role: Role }[] = [
   { loginId: "00000003", fullName: "Wei Jie Sample", role: "member" },
   { loginId: "00000004", fullName: "Priya Sample", role: "member" },
   { loginId: "00000005", fullName: "Daniel Sample", role: "member" },
-  { loginId: "S10001", fullName: "Dr Farah Sample", role: "member" },
+  { loginId: "S00001", fullName: "Dr Farah Sample", role: "member" },
   { loginId: "SEC001", fullName: "Kumar Sample", role: "security" },
   { loginId: "ADM001", fullName: "Grace Sample", role: "admin" },
 ];
@@ -22,12 +22,18 @@ const CHARACTERS = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const newPassword = () => Array.from({ length: 16 }, () => CHARACTERS[randomInt(CHARACTERS.length)]).join("");
 
 export async function createAccounts(admin: ReturnType<typeof adminClient>, file: string) {
+  const { data: existing, error: readError } = await admin.from("profiles").select("login_id");
+  if (readError) throw new Error(`Could not read the accounts: ${readError.message}`);
+
+  const known = new Set(ACCOUNTS.map((account) => account.loginId));
+  const other = existing.map((row) => row.login_id).filter((id) => !known.has(id));
+  if (other.length > 0) {
+    throw new Error(`Stopped: this database already has other accounts (${other.join(", ")}). Nothing was changed.`);
+  }
+
   // Owner-only before the first password goes in, also when the file was there already.
   appendFileSync(file, "", { mode: 0o600 });
   chmodSync(file, 0o600);
-
-  const { data: existing, error: readError } = await admin.from("profiles").select("login_id");
-  if (readError) throw new Error(`Could not read the accounts: ${readError.message}`);
 
   for (const { loginId, fullName, role } of ACCOUNTS) {
     if (existing.some((row) => row.login_id === loginId)) {

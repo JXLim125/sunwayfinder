@@ -1,10 +1,42 @@
 import { generateKeyPairSync, randomUUID, sign } from "node:crypto";
 import { createServer, type IncomingMessage } from "node:http";
-import { text } from "node:stream/consumers";
 import type { AddressInfo } from "node:net";
+import { text } from "node:stream/consumers";
+import type { ReportRow } from "@/app/(member)/my-reports/my-reports-data";
+import type { PublicItem } from "@/app/(public)/public-item";
 import { loginEmail } from "@/app/login/login-id";
-import { HISTORY, ITEMS, LOCATIONS, MOVEMENTS, PASSWORD, PEOPLE, REPORTS, REQUESTS, STAFF_ITEMS, STAFF_REPORTS, type Person } from "./made-up";
+import { PASSWORD, PEOPLE, type Person } from "./people";
 import { SETTINGS } from "./settings";
+
+export interface StandInData {
+  items: PublicItem[];
+  reports: ReportRow[];
+  locations: object[];
+  staffItems: object[];
+  staffReports: object[];
+  requests: object[];
+  movements: object[];
+  history: object[];
+  staffNumbers: { received_this_month: number; returned_this_month: number };
+}
+
+const place = (id: number, kind: "shelf" | "box", label: string) => ({ id, kind, label, active: true });
+
+/** No items, and the free places that supabase/migrations/0001_init.sql makes: 40 slots and 5 boxes. */
+export const EMPTY_DATA: StandInData = {
+  items: [],
+  reports: [],
+  locations: [
+    ...Array.from({ length: 40 }, (_, n) => place(n + 1, "shelf", `${"ABCD"[Math.floor(n / 10)]}-${String((n % 10) + 1).padStart(2, "0")}`)),
+    ...Array.from({ length: 5 }, (_, n) => place(n + 41, "box", `Box ${n + 1}`)),
+  ],
+  staffItems: [],
+  staffReports: [],
+  requests: [],
+  movements: [],
+  history: [],
+  staffNumbers: { received_this_month: 0, returned_this_month: 0 },
+};
 
 interface Request {
   /** Null for a visitor. */
@@ -34,8 +66,8 @@ function personOf({ headers }: IncomingMessage): Person | null {
   return PEOPLE.find((person) => person.id === id) ?? null;
 }
 
-const found = ({ search, category }: Request["args"]) =>
-  ITEMS.filter((item) => {
+const found = (items: PublicItem[], { search, category }: Request["args"]) =>
+  items.filter((item) => {
     const words = [item.ref_no, item.category, ...item.colours, item.found_place, item.description].join(" ").toLowerCase();
     return (!category || item.category === category) && String(search ?? "").toLowerCase().split(/\s+/).every((word) => words.includes(word));
   });
@@ -73,44 +105,46 @@ const forStaff =
 /**
  * What the stand-in knows. A new answer is one more line: the method and the path, and what Supabase would send. A
  * `Response` is for another status than 200. `undefined` means "not known", for example for a visitor who asks for what
- * only a person with a login may read. Whatever is not known fails the run.
+ * only a person with a login may read. Whatever is not known answers 501.
  */
-const ANSWERS: Record<string, (request: Request) => unknown> = {
-  "GET /auth/v1/health": () => ({}),
-  "GET /auth/v1/.well-known/jwks.json": () => ({ keys: [{ ...publicKey.export({ format: "jwk" }), kid: "made-up", alg: "ES256", use: "sig" }] }),
-  "POST /auth/v1/token": ({ query, args }) => {
-    if (query.get("grant_type") !== "password") return undefined;
-    const person = PEOPLE.find(({ login_id }) => loginEmail(login_id) === args.email);
-    return person && args.password === PASSWORD
-      ? sessionOf(person)
-      : Response.json({ code: 400, error_code: "invalid_credentials", msg: "Invalid login credentials" }, { status: 400 });
-  },
-  "POST /auth/v1/logout": () => new Response(null, { status: 204 }),
-  "POST /rest/v1/rpc/login_check": () => true,
-  "POST /rest/v1/rpc/login_result": () => null,
-  "GET /rest/v1/login_attempts": () => [],
-  // Everybody with a login may read the own profile, and staff all of them.
-  "GET /rest/v1/profiles": ({ person, staff, query }) => (staff || (person && query.get("id") === `eq.${person.id}`) ? select(PEOPLE, query) : undefined),
-  "GET /rest/v1/locations": forStaff(LOCATIONS),
-  "GET /rest/v1/items": forStaff(STAFF_ITEMS),
-  "GET /rest/v1/lost_reports": forStaff(STAFF_REPORTS),
-  "GET /rest/v1/owner_requests": forStaff(REQUESTS),
-  "GET /rest/v1/movements": forStaff(MOVEMENTS),
-  "GET /rest/v1/cash_records": forStaff([]),
-  "GET /rest/v1/claims": forStaff([]),
-  "GET /rest/v1/activity_log": forStaff(HISTORY),
-  "HEAD /rest/v1/activity_log": forStaff(HISTORY),
-  "POST /rest/v1/rpc/staff_numbers": ({ staff }) => (staff ? [{ received_this_month: 3, returned_this_month: 1 }] : undefined),
-  "POST /rest/v1/rpc/list_public_items": ({ args }) => found(args).slice((Number(args.page ?? 1) - 1) * 12, Number(args.page ?? 1) * 12),
-  "POST /rest/v1/rpc/count_public_items": ({ args }) => found(args).length,
-  "POST /rest/v1/rpc/public_item": ({ args }) => ITEMS.filter(({ ref_no }) => ref_no === args.ref),
-  "POST /rest/v1/rpc/my_reports": ({ person }) => (person ? (person.role === "member" ? REPORTS : []) : undefined),
-  "POST /rest/v1/rpc/my_requests": ({ person }) => (person ? [] : undefined),
-  "POST /rest/v1/rpc/my_notices": ({ person }) => (person ? [] : undefined),
-};
+function answersFor(data: StandInData): Record<string, (request: Request) => unknown> {
+  return {
+    "GET /auth/v1/health": () => ({}),
+    "GET /auth/v1/.well-known/jwks.json": () => ({ keys: [{ ...publicKey.export({ format: "jwk" }), kid: "made-up", alg: "ES256", use: "sig" }] }),
+    "POST /auth/v1/token": ({ query, args }) => {
+      if (query.get("grant_type") !== "password") return undefined;
+      const person = PEOPLE.find(({ login_id }) => loginEmail(login_id) === args.email);
+      return person && args.password === PASSWORD
+        ? sessionOf(person)
+        : Response.json({ code: 400, error_code: "invalid_credentials", msg: "Invalid login credentials" }, { status: 400 });
+    },
+    "POST /auth/v1/logout": () => new Response(null, { status: 204 }),
+    "POST /rest/v1/rpc/login_check": () => true,
+    "POST /rest/v1/rpc/login_result": () => null,
+    "GET /rest/v1/login_attempts": () => [],
+    // Everybody with a login may read the own profile, and staff all of them.
+    "GET /rest/v1/profiles": ({ person, staff, query }) => (staff || (person && query.get("id") === `eq.${person.id}`) ? select(PEOPLE, query) : undefined),
+    "GET /rest/v1/locations": forStaff(data.locations),
+    "GET /rest/v1/items": forStaff(data.staffItems),
+    "GET /rest/v1/lost_reports": forStaff(data.staffReports),
+    "GET /rest/v1/owner_requests": forStaff(data.requests),
+    "GET /rest/v1/movements": forStaff(data.movements),
+    "GET /rest/v1/cash_records": forStaff([]),
+    "GET /rest/v1/claims": forStaff([]),
+    "GET /rest/v1/activity_log": forStaff(data.history),
+    "HEAD /rest/v1/activity_log": forStaff(data.history),
+    "POST /rest/v1/rpc/staff_numbers": ({ staff }) => (staff ? [data.staffNumbers] : undefined),
+    "POST /rest/v1/rpc/list_public_items": ({ args }) => found(data.items, args).slice((Number(args.page ?? 1) - 1) * 12, Number(args.page ?? 1) * 12),
+    "POST /rest/v1/rpc/count_public_items": ({ args }) => found(data.items, args).length,
+    "POST /rest/v1/rpc/public_item": ({ args }) => data.items.filter(({ ref_no }) => ref_no === args.ref),
+    "POST /rest/v1/rpc/my_reports": ({ person }) => (person ? (person.role === "member" ? data.reports : []) : undefined),
+    "POST /rest/v1/rpc/my_requests": ({ person }) => (person ? [] : undefined),
+    "POST /rest/v1/rpc/my_notices": ({ person }) => (person ? [] : undefined),
+  };
+}
 
-async function answer(request: IncomingMessage, url: URL): Promise<Response> {
-  const known = ANSWERS[`${request.method} ${url.pathname}`];
+async function answer(answers: Record<string, (request: Request) => unknown>, request: IncomingMessage, url: URL): Promise<Response> {
+  const known = answers[`${request.method} ${url.pathname}`];
   const body = await text(request);
   const person = personOf(request);
   const staff = request.headers.apikey === SETTINGS.SUPABASE_SECRET_KEY || (person !== null && person.role !== "member");
@@ -120,11 +154,12 @@ async function answer(request: IncomingMessage, url: URL): Promise<Response> {
 }
 
 /** Takes the place of Supabase, for this computer only. `unknown`: every request that it could not answer. */
-export async function startStandIn(port: number) {
+export async function startStandIn(port: number, data: StandInData = EMPTY_DATA) {
+  const answers = answersFor(data);
   const unknown = new Set<string>();
   const server = createServer(async (request, response) => {
     const url = new URL(request.url ?? "/", "http://stand-in");
-    const result = await answer(request, url).catch((cause) => Response.json({ message: String(cause) }, { status: 501 }));
+    const result = await answer(answers, request, url).catch((cause) => Response.json({ message: String(cause) }, { status: 501 }));
     if (result.status === 501) unknown.add(`${request.method} ${url.pathname}${url.search}`);
     response.writeHead(result.status, Object.fromEntries(result.headers)).end(await result.text());
   });

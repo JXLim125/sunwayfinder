@@ -1,20 +1,9 @@
 import type { ReportRow } from "@/app/(member)/my-reports/my-reports-data";
 import type { PublicItem } from "@/app/(public)/public-item";
-import type { Role } from "@/lib/types";
+import { SECURITY, STUDENT } from "../../demo/people";
+import type { StandInData } from "../../demo/stand-in";
 
-export const PASSWORD = "made-up-password";
-
-export interface Person {
-  id: string;
-  login_id: string;
-  full_name: string;
-  role: Role;
-}
-
-export const STUDENT: Person = { id: "00000000-0000-4000-8000-000000000001", login_id: "99999901", full_name: "Test Student", role: "member" };
-export const SECURITY: Person = { id: "00000000-0000-4000-8000-000000000002", login_id: "SEC999", full_name: "Test Security", role: "security" };
-export const ADMIN: Person = { id: "00000000-0000-4000-8000-000000000003", login_id: "ADM999", full_name: "Test Admin", role: "admin" };
-export const PEOPLE = [STUDENT, SECURITY, ADMIN];
+export { ADMIN, PASSWORD, PEOPLE, SECURITY, STUDENT, type Person } from "../../demo/people";
 
 /** What the public may see of the items at the security office, the newest first. */
 export const ITEMS: PublicItem[] = [
@@ -170,3 +159,15 @@ export const MOVEMENTS = [
 export const HISTORY = [
   { id: 1, actor_id: SECURITY.id, action: "receive_item", item_id: UMBRELLA.id, detail: "F-9003 into A-01", at: daysAgo(2), undo: null, hidden_at: null },
 ];
+
+export const TEST_DATA: StandInData = {
+  items: ITEMS,
+  reports: REPORTS,
+  locations: LOCATIONS,
+  staffItems: STAFF_ITEMS,
+  staffReports: STAFF_REPORTS,
+  requests: REQUESTS,
+  movements: MOVEMENTS,
+  history: HISTORY,
+  staffNumbers: { received_this_month: 3, returned_this_month: 1 },
+};

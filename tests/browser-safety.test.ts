@@ -6,13 +6,13 @@ import { createServer, type AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { filesWith, onlyThisMac, portInUse } from "./browser/settings";
-import { startStandIn } from "./browser/stand-in";
+import { filesWith, onlyThisMac, portInUse } from "../demo/settings";
+import { startStandIn } from "../demo/stand-in";
 
 test("the browser tests refuse every address that is not this computer", () => {
   for (const address of ["http://127.0.0.1:3311", "http://localhost:3311"]) assert.doesNotThrow(() => onlyThisMac(address));
   for (const address of ["https://example.supabase.co", "http://127.0.0.1.example.test", "http://localhost@example.test", "http://192.168.0.2:3311", ""])
-    assert.throws(() => onlyThisMac(address), /only with an address on this computer/, address);
+    assert.throws(() => onlyThisMac(address), /The browser tests and the demo run only with an address on this computer/, address);
 });
 
 for (const host of ["127.0.0.1", "::1"])
@@ -41,7 +41,7 @@ test("a run that is stopped during the build leaves no build that `next start` t
   writeFileSync(join(folder, "BUILD_ID"), "made-up");
   const script = `
     import { spawnSync } from "node:child_process";
-    import { lockOnExit } from "./tests/browser/settings.ts";
+    import { lockOnExit } from "./demo/settings.ts";
     lockOnExit(${JSON.stringify(folder)});
     spawnSync(process.execPath, ["-e", "console.log('building'); setTimeout(() => {}, 10_000)"], { stdio: "inherit" });`;
   const run = spawn(process.execPath, ["--import", "tsx", "--input-type=module", "-e", script], { detached: true, stdio: ["ignore", "pipe", "inherit"] });

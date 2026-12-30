@@ -6,11 +6,17 @@ import { areaOf, loginPath, safeNext } from "@/lib/supabase/area";
 import { NOT_FOUND_PATH, proxy } from "@/proxy";
 
 const env = process.env as Record<string, string | undefined>;
+const DATABASE = {
+  NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:3311",
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "made-up-publishable-key",
+  SUPABASE_SECRET_KEY: "made-up-secret-key",
+};
 beforeEach(() => {
   delete env.STAFF_HOSTS;
   delete env.STAFF_SITE_URL;
   delete env.PUBLIC_SITE_URL;
   delete env.NODE_ENV;
+  Object.assign(env, DATABASE);
 });
 
 test("a host in STAFF_HOSTS is the staff site, with any capitals and spaces in the setting", () => {
@@ -87,4 +93,36 @@ test("a link after login never leads into the other area, or to login, logout or
   assert.equal(safeNext("staff", "/my-reports"), null);
   for (const path of ["/login", "/logout", "/api/photo/1"]) assert.equal(safeNext("member", path), null, path);
   assert.equal(safeNext("staff", "/login/staff"), null);
+});
+
+test("without database settings, every address of both sites answers 503 with one clear page", async () => {
+  env.STAFF_HOSTS = "desk.example.test";
+  for (const name of Object.keys(DATABASE)) delete env[name];
+  for (const host of ["example.test", "desk.example.test"])
+    for (const path of ["/", "/login", "/report", "/items/F-1", "/staff", "/login/staff", "/robots.txt"]) {
+      const request = new NextRequest(`https://${host}${path}`, { headers: { host, cookie: "other=1" } });
+      const response = await proxy(request, {} as never);
+      assert.equal(response.status, 503, `${host}${path}`);
+      assert.equal(response.headers.get("content-type"), "text/html; charset=utf-8");
+      assert.equal(response.headers.get("cache-control"), "no-store");
+      const html = await response.text();
+      for (const words of [/This copy has no database settings/, /npm run demo/, /README/]) assert.match(html, words);
+    }
+});
+
+for (const name of Object.keys(DATABASE))
+  test(`without ${name} alone, or with an empty one, the site answers 503 too`, async () => {
+    for (const value of [undefined, "", " "]) {
+      if (value === undefined) delete env[name];
+      else env[name] = value;
+      const response = await proxy(new NextRequest("https://example.test/", { headers: { host: "example.test" } }), {} as never);
+      assert.equal(response.status, 503);
+    }
+  });
+
+test("with its database settings, a page opens and the staff site goes to the staff pages", async () => {
+  env.STAFF_HOSTS = "desk.example.test";
+  const open = (host: string) => proxy(new NextRequest(`https://${host}/`, { headers: { host } }), {} as never);
+  assert.equal((await open("example.test")).status, 200);
+  assert.equal((await open("desk.example.test")).headers.get("location"), "https://desk.example.test/staff");
 });

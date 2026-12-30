@@ -15,6 +15,7 @@ const STAFF_SITE_FILES = /^\/(?:robots\.txt|manifest\.webmanifest|_next\/)/;
 // cookies, ends them 12 hours after the last use, and tells the page its own address. It is not the access check: that is
 // in src/lib/auth.ts.
 export async function proxy(request: NextRequest, event: NextFetchEvent) {
+  if (!hasDatabaseSettings()) return noDatabaseSettings();
   const { pathname, search } = request.nextUrl;
   const staffSite = kindOf(request.headers.get("host")) === "staff";
   const staffPage = areaOf(pathname) === "staff";
@@ -138,6 +139,43 @@ async function endAtSupabase(area: Area, jar: { name: string; value: string }[])
 function notFound(request: NextRequest) {
   request.headers.set(PATH_HEADER, NOT_FOUND_PATH);
   return NextResponse.rewrite(new URL(NOT_FOUND_PATH, request.url), { request });
+}
+
+const hasDatabaseSettings = () =>
+  Boolean(
+    process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() &&
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim() &&
+      process.env.SUPABASE_SECRET_KEY?.trim(),
+  );
+
+const NO_DATABASE_HTML = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>No database settings | SunwayFinder</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 2rem 1.25rem; color: #1f2937; background: #f9fafb; line-height: 1.6; }
+    main { max-width: 36rem; margin: 3rem auto; padding: 1.75rem; background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; }
+    h1 { margin: 0 0 0.75rem; font-size: 1.375rem; line-height: 1.3; }
+    p { margin: 0.75rem 0 0; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.92em; background: #f3f4f6; padding: 0.15em 0.4em; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>This copy has no database settings</h1>
+    <p>To try the website with empty lists and no database, stop this server and run <code>npm run demo</code>.</p>
+    <p>To connect a Supabase database, follow the setup steps in <code>README.md</code>.</p>
+  </main>
+</body>
+</html>`;
+
+function noDatabaseSettings() {
+  return new NextResponse(NO_DATABASE_HTML, {
+    status: 503,
+    headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
+  });
 }
 
 export const config = {

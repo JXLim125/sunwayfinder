@@ -1,5 +1,5 @@
 import { defineConfig } from "@playwright/test";
-import { PUBLIC_SITE } from "./tests/browser/settings";
+import { PUBLIC_SITE } from "./demo/settings";
 
 export default defineConfig({
   testDir: "tests/browser",

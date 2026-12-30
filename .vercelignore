@@ -4,6 +4,7 @@ accounts.local.md
 .next
 node_modules
 
-# The tests run on GitHub, the hosted site does not need them
+# The tests and local demo are not needed on the hosted site
+demo
 tests
 playwright.config.ts

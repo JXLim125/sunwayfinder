@@ -1,8 +1,7 @@
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
-import { parseEnv } from "node:util";
+import { existsSync } from "node:fs";
 import { chromium } from "@playwright/test";
-import { filesWith, lockOnExit, onlyThisMac, portInUse, SETTINGS, SITE_PORT, STAND_IN_PORT } from "./settings";
+import { envWithoutDotEnv, filesWith, lockOnExit, onlyThisMac, portInUse, SETTINGS, SITE_PORT, STAND_IN_PORT } from "../../demo/settings";
 
 // Builds the site with the made-up settings and starts it. playwright.config.ts runs this program.
 const NEXT = "node_modules/next/dist/bin/next";
@@ -24,10 +23,7 @@ for (const port of [SITE_PORT, STAND_IN_PORT])
     stop(`Port ${port} is in use by another program, so the browser tests did not start. Stop that program (lsof -i :${port} shows it), then try again.`);
 
 // Next.js would read these files too. What they name is made up or empty here, and a setting that is there already wins.
-const own: NodeJS.Dict<string> = {};
-for (const file of [".env", ".env.production", ".env.local", ".env.production.local"])
-  if (existsSync(file)) Object.assign(own, parseEnv(readFileSync(file, "utf8")));
-const env = { ...process.env, ...Object.fromEntries(Object.keys(own).map((name) => [name, ""])), ...SETTINGS };
+const { env, own } = envWithoutDotEnv(SETTINGS);
 
 // So nobody can use the build with the made-up address by mistake.
 const lockBuild = lockOnExit(".next");

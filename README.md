@@ -148,18 +148,28 @@ flowchart TD
 | `src/lib` | logins, AI, photos, campus places and the database clients |
 | `src/proxy.ts` | keeps the public and the staff site apart |
 | `public` | the pictures and icons |
+| `demo` | what `npm run demo` needs: a small stand-in for the database, and three made-up people |
 | `supabase` | the database: tables, rules and functions, and the script for the sample accounts |
 | `tests` | the automated tests of `npm test`, and in `browser` those with a robot browser |
 | `docs/screenshots` | the picture on this page |
 
-## Run it
+## Try it without a database
+
+You only need Node.js 22.15 or later.
+
+1. `npm install`
+2. `npm run demo`
+
+This starts the public site and the staff site on your computer with empty lists and no database. The terminal prints both addresses and three made-up logins (student, security and admin). Nothing is saved, AI is off, and `Ctrl-C` stops it.
+
+## Run it with a database
 
 You need Node.js 22.15 or later, a Supabase project and a Claude API key.
 
 1. `npm install`
 2. Copy `.env.example` to `.env.local` and fill it in. Never commit that file.
 3. Run the files of `supabase/migrations` in your Supabase project, in the order of their numbers. There is no number 0011.
-4. `npm run accounts` makes the sample accounts and writes their passwords to `accounts.local.md`, which git ignores.
+4. `npm run accounts` makes the sample accounts and writes their passwords to `accounts.local.md`, which git ignores. It stops and changes nothing when the database has other accounts already.
 5. `npm run dev`, then open http://localhost:3000. The staff site is the same program on port 3001: stop the first one, then `npm run dev -- -p 3001` and open http://localhost:3001.
 
 | Setting | What it is |
@@ -178,7 +188,7 @@ These five are enough for `npm run dev`. A hosted site needs three more, which a
 | `PUBLIC_SITE_URL` | the full address of the public site, for links from the staff site |
 | `STAFF_SITE_URL` | the full address of the staff site, for the link that staff see on the public site |
 
-The ZIP file of GitHub holds the website only. The tests come with `git clone`, so `npm run check` and `npm test` work only there. `npm run check` checks everything: the code rules, the tests, the build, the browser tests and the types, in this order. The build comes before the types, because it makes some of them. After `git config core.hooksPath .githooks`, it runs by itself before each push. The browser tests need their browser: run `npx playwright install chromium` one time, and again when the check asks for it. A robot browser then opens the public site and the staff site on this computer and tries the main things that a visitor, a student, security and an admin do. For that, the site is built with a made-up address and talks to a small stand-in with made-up people and items (`tests/browser`), never to Supabase or AI. That build works only for these tests, so run `npm run build` before `npm start`. `npm test` alone runs automated tests of some main rules of the code, such as covering private details in photos, without the database or AI.
+The ZIP file of GitHub holds the website only. The tests come with `git clone`, so `npm run check` and `npm test` work only there. `npm run check` checks everything: the code rules, the tests, the build, the browser tests and the types, in this order. The build comes before the types, because it makes some of them. After `git config core.hooksPath .githooks`, it runs by itself before each push. The browser tests need their browser: run `npx playwright install chromium` one time, and again when the check asks for it. A robot browser then opens the public site and the staff site on this computer and tries the main things that a visitor, a student, security and an admin do. For that, the site is built with a made-up address and talks to a small stand-in (`demo`) with made-up people and items (`tests/browser`), never to Supabase or AI. That build works only for these tests, so run `npm run build` before `npm start`. `npm test` alone runs automated tests of some main rules of the code, such as covering private details in photos, without the database or AI.
 
 ## Limits of the project
 
