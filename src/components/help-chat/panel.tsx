@@ -58,7 +58,8 @@ async function askHelp(questions: string[], stop: AbortSignal): Promise<HelpRepl
 }
 
 // The same screens on which our drop-down is a sheet (globals.css).
-const SHEET = "(max-width:699.98px),(max-height:559.98px)";
+// Written as the build writes the CSS rule: a browser rounds the range form differently just under 700 px.
+const SHEET = "not (min-width:700px),not (min-height:560px)";
 const asSheet = () => matchMedia(SHEET).matches;
 const onTouch = () => typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
 const COUNT_FROM = 50; // letters left

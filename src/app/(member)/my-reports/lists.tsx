@@ -107,7 +107,7 @@ function Row({ report, first }: { report: MyReport; first: boolean }) {
           {report.status.label}
         </Badge>
       </div>
-      <Badge tone={report.status.tone} className="max-[699.98px]:hidden">
+      <Badge tone={report.status.tone} className="max-[700px]:hidden">
         {report.status.label}
       </Badge>
       <Icon name="next" size={22} />

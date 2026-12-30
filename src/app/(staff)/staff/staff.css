@@ -81,7 +81,7 @@ blockquote{padding:12px 14px;border-radius:14px;background:var(--butter-l);font-
 .reports a:has(>.iph){text-decoration:none}
 .reports .btn.found{width:auto;margin:0;padding:8px 16px}
 /* On a phone the buttons stand under the words, so the words get the width */
-@media(max-width:699.98px){
+@media(width<700px){
   /* All items: the place stands under the name, not under the photo */
   .items td[data-l="Found at"]{padding-left:68px}
   /* The day and the number stand at the right, beside the one or two lines of the place */
@@ -136,7 +136,7 @@ blockquote{padding:12px 14px;border-radius:14px;background:var(--butter-l);font-
   .reports li{align-items:center}
   .reports .btn:not(.found){margin:0 -6px 0 0}
 }
-@media(min-width:700px) and (max-width:1099.98px){
+@media(min-width:700px) and (width<1100px){
   /* As on a phone: the slot says that an item is stored, and the status stands there for the others */
   .items th:nth-child(5){display:none}
   .items tbody tr[data-status=stored] [data-l=Status],.items tbody tr:not([data-status=stored]) .at{display:none}

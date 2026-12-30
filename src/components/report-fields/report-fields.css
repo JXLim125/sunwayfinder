@@ -24,7 +24,7 @@ dialog.rf-map{width:min(100% - 32px,760px);max-height:calc(100dvh - 32px);overfl
 dialog.rf-map .dh h2{font-size:1.25rem}
 dialog.rf-map>.row{position:sticky;bottom:-24px;margin:14px -24px -24px;padding:14px 24px 20px;background:var(--card);border-top:1.5px solid var(--line)}
 html:has(dialog.rf-map[open]){overflow:hidden}
-@media(max-width:699.98px),(max-height:559.98px){
+@media(width<700px),(height<560px){
   dialog.rf-map{width:100%;max-width:none;max-height:calc(100dvh - 24px);margin:auto 0 0;padding:16px 14px;border-width:3px 0 0;border-radius:28px 28px 0 0}
   dialog.rf-map[open]{animation:rf-sheet .28s var(--ease)}
   dialog.rf-map>.row{bottom:-16px;margin:12px -14px -16px;padding:12px 14px calc(12px + env(safe-area-inset-bottom))}
