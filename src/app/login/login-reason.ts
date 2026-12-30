@@ -13,3 +13,7 @@ export function loginReason(next: string | null): LoginReason | null {
   if (!next || !refNo) return null;
   return { reason: "Log in to ask for this item.", back: { href: next, label: `Back to ${refNo.toUpperCase()}` } };
 }
+
+/** Where a visitor who presses a link to a page in (member) ends: at Log in, with the way back. Null for other pages. */
+export const loginInPlaceOf = (href: string) =>
+  /^\/(report|find|my-reports)(?=[/?#]|$)/.test(href) ? `/login?next=${encodeURIComponent(href)}` : null;

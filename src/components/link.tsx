@@ -1,10 +1,12 @@
 "use client";
 
 import NextLink from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ComponentProps, type PointerEvent } from "react";
 import { useGoing } from "./going";
 import { offline } from "./offline";
 import { glide } from "@/app/(public)/glide";
+import { loginInPlaceOf } from "@/app/login/login-reason";
 import { rememberItemOrigin } from "@/app/(public)/from-list";
 import { todayInKualaLumpur } from "@/components/report-fields/rules";
 
@@ -83,6 +85,7 @@ export function canPrefetch(href: string, target?: string, download?: string | b
  */
 export default function Link({ href, menu, scroll, onPointerEnter, onPointerLeave, ...props }: Props) {
   const { to, here, go } = useGoing();
+  const router = useRouter();
   const stays = menu && href === here;
   const [meant, setMeant] = useState(false);
   const self = useRef<HTMLAnchorElement>(null);
@@ -100,8 +103,15 @@ export default function Link({ href, menu, scroll, onPointerEnter, onPointerLeav
       data-going={to?.href === href || undefined}
       onNavigate={(event) => {
         // Chrome would show its own page in place of this one, and Safari the shape of a page that never comes.
-        if (offline()) event.preventDefault();
-        else {
+        if (offline()) return event.preventDefault();
+        // The header knows that nobody is logged in (header-bar.tsx). By way of the page itself, a visitor would see its
+        // shape and then an empty page before Log in.
+        const login = document.querySelector("header.top.public") && loginInPlaceOf(href);
+        if (login) {
+          event.preventDefault();
+          go(login, self.current);
+          router.push(login);
+        } else {
           const key = stripHash(href);
           const at = prefetchedAt.get(key);
           if (at !== undefined) {
