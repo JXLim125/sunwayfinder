@@ -51,10 +51,11 @@ test("ready is called once, also when the line comes in two pieces or twice", ()
   assert.equal(calls, 1);
 });
 
-test("the ready text has both addresses and the three logins", () => {
+test("the ready text has both addresses, and the password beside each of the three logins", () => {
   const text = readyText("http://localhost:3002", "http://localhost:3001");
-  for (const part of ["http://localhost:3002", "http://localhost:3001", PASSWORD, STUDENT.login_id, SECURITY.login_id, ADMIN.login_id])
-    assert.ok(text.includes(part), part);
+  for (const address of ["http://localhost:3002", "http://localhost:3001"]) assert.ok(text.includes(address), address);
+  for (const { login_id: id } of [STUDENT, SECURITY, ADMIN])
+    assert.ok(text.split("\n").some((line) => line.includes(id) && line.includes(`password: ${PASSWORD}`)), id);
 });
 
 /** The demo as a program of its own, with the server of tests/demo-server.mts. */
